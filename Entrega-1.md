@@ -1,89 +1,238 @@
 # Requisitos Funcionales
 
-Requisitos funcionales del sistema Carpeta Ciudadana organizados según los **Bounded Contexts** identificados en el análisis Domain-Driven Design (DDD). Esta estructura refleja la arquitectura del dominio y facilita la trazabilidad entre requisitos y componentes del sistema.
-
 ### Principio Fundamental
+
 > "El ciudadano no debe ser el mensajero del estado"
 
-### Clasificación de Requisitos
+### Casos de Uso Principales
 
-Los requisitos se organizan según la clasificación estratégica de dominios:
+Este documento se enfoca en los siguientes casos de uso críticos:
 
-- **[CORE]** - Core Domain: Diferenciador del sistema
-- **[SUPPORT]** - Supporting Domain: Necesario pero no diferenciador
-- **[GENERIC]** - Generic Subdomain: Funcionalidad común
-
----
-
-### CORE DOMAIN
-1. [Carpeta Personal](#1-carpeta-personal-core)
-2. [Carpeta Institucional](#2-carpeta-institucional-core)
-3. [Transferencia de Documentos](#3-transferencia-de-documentos-core)
-4. [Identidad y Registro](#4-identidad-y-registro-core)
-5. [Gestión de Portabilidad](#5-gestión-de-portabilidad-core)
-
-### SUPPORTING DOMAIN
-6. [Autenticación y Autorización](#6-autenticación-y-autorización-support)
-7. [Firma y Certificación](#7-firma-y-certificación-support)
-
-### GENERIC SUBDOMAIN
-8. [Notificaciones](#8-notificaciones-generic)
-9. [Servicios Premium](#9-servicios-premium-generic)
-10. [Analytics](#10-analytics-generic)
-
-### INFRAESTRUCTURA
-11. [Service Registry MinTIC](#11-service-registry-mintic-infra)
+1. **Crear Ciudadano** - Registro inicial usando APIs de MinTIC (`/apis/registerCitizen`, `/apis/validateCitizen`)
+2. **Autenticación de Usuarios** - Login básico con JWT
+3. **Subir Documentos** - Almacenamiento de documentos certificados y temporales
+4. **Autenticar/Firmar Documentos** - Autenticación usando `/apis/authenticateDocument` de MinTIC
+5. **Transferencia de Operador** - Portabilidad usando APIs de MinTIC (`/apis/getOperators`, `/apis/registerTransferEndPoint`)
 
 ---
 
-## CORE DOMAIN - Gestión de Documentos e Identidad
+## Tabla de Contenidos
+
+1. [Crear Ciudadano](#1-crear-ciudadano)
+2. [Autenticación de Usuarios](#2-autenticación-de-usuarios)
+3. [Subir Documentos](#3-subir-documentos)
+4. [Autenticar/Firmar Documentos](#4-autenticarfirmar-documentos)
+5. [Transferencia de Operador](#5-transferencia-de-operador)
 
 ---
 
-## 1. Carpeta Personal [CORE]
+## 1. Crear Ciudadano
 
-**Bounded Context:** Carpeta Personal
-**Aggregate Root:** CarpetaCiudadano
-**Propósito:** Gestionar el repositorio virtual personal de cada ciudadano
+**Bounded Context:** Identidad y Registro  
+**Aggregate Root:** RegistroCiudadano  
+**Propósito:** Gestionar el registro inicial y creación de carpeta personal
 
-### RF-CP-01: Creación de Carpeta Ciudadana
+### FR-CU-01: Registro Inicial de Ciudadano
 
-**Prioridad:** Alta
-**Actores:** Ciudadano, Operador
-
-**Descripción:**
-El sistema debe crear una carpeta personal única para cada ciudadano registrado.
+**Como** ciudadano colombiano  
+**Quiero** registrarme en el sistema  
+**Para** obtener mi carpeta ciudadana y ID único permanente
 
 **Criterios de Aceptación:**
-- El sistema debe asignar un identificador único (UUID) a cada carpeta
-- La carpeta debe asociarse al propietario mediante su cédula validada
-- El sistema debe asignar un email permanente con formato: `{nombre}{inicial}.{apellido}{inicial}.{secuencial}@carpetacolombia.co`
-- El email **NUNCA** puede ser modificado después de la creación
-- El sistema debe establecer el operador actual al momento de creación
-- La carpeta debe crearse en estado ACTIVA
 
-**Fuente:** Caso de estudio página 1 - "se inscribe ante el operador Mi Carpeta"
+- ✅ El sistema debe validar que el ciudadano no esté registrado usando `/apis/validateCitizen/{id}`
+- ✅ El sistema debe registrar al ciudadano usando `/apis/registerCitizen` con:
+  - `id`: Identificación del ciudadano (número)
+  - `name`: Nombre completo del ciudadano
+  - `address`: Dirección del ciudadano
+  - `email`: Email del ciudadano
+  - `operatorId`: ID del operador actual
+  - `operatorName`: Nombre del operador
+- ✅ El sistema debe crear la carpeta del ciudadano con identificador único (UUID interno)
+- ✅ El sistema debe manejar respuesta 201 (éxito) o 501 (ya registrado)
+- ✅ El sistema debe mantener registro de auditoría del proceso
+
+**Ejemplo de registro:**
+
+```json
+{
+  "id": 1234567890,
+  "name": "Carlos Andres Caro",
+  "address": "Cra 54 # 45 -67",
+  "email": "caro@mymail.com",
+  "operatorId": "65ca0a00d833e984e2608756",
+  "operatorName": "Operador Ciudadano"
+}
+```
+
+**Fuente:** Swagger MinTIC - `/apis/registerCitizen`
 
 ---
 
-### RF-CP-02: Almacenamiento de Documentos Certificados
+### FR-CU-02: Validación de Ciudadano Existente
 
-**Prioridad:** Alta
-**Actores:** Ciudadano, Entidad Institucional (Rol Emisor), Operador
-
-**Descripción:**
-El sistema debe almacenar documentos certificados (firmados digitalmente) a perpetuidad sin límite de tamaño.
+**Como** operador  
+**Quiero** validar si un ciudadano ya está registrado en el sistema  
+**Para** evitar registros duplicados
 
 **Criterios de Aceptación:**
-- El sistema debe aceptar documentos firmados digitalmente
-- NO debe existir límite de tamaño para documentos certificados
-- El sistema debe almacenar documentos a perpetuidad
-- El sistema debe almacenar los metadatos asociados (clasificación, identificación, contexto, entidad avaladora, fechas)
-- El sistema debe preservar la firma digital junto con el documento
-- El sistema debe calcular y almacenar el hash SHA-256 del documento
-- El sistema debe asignar UUID único a cada documento
+
+- ✅ El sistema debe consultar `/apis/validateCitizen/{id}` con la identificación del ciudadano
+- ✅ El sistema debe manejar respuesta 200 (ciudadano disponible) o 204 (ya registrado)
+- ✅ El sistema debe manejar errores 501 (parámetros incorrectos) y 500 (error de aplicación)
+- ✅ El sistema debe registrar el resultado de la validación
+- ✅ El sistema debe proceder con el registro solo si el ciudadano está disponible
+
+**Fuente:** Swagger MinTIC - `/apis/validateCitizen/{id}`
+
+---
+
+### FR-CU-03: Desregistro de Ciudadano
+
+**Como** operador  
+**Quiero** desregistrar un ciudadano de mi operador  
+**Para** permitir transferencia a otro operador
+
+**Criterios de Aceptación:**
+
+- ✅ El sistema debe usar `/apis/unregisterCitizen` con:
+  - `id`: Identificación del ciudadano
+  - `operatorId`: ID del operador actual
+  - `operatorName`: Nombre del operador
+- ✅ El sistema debe manejar respuesta 201 (desregistrado exitosamente) o 204 (sin contenido)
+- ✅ El sistema debe manejar errores 501 (parámetros incorrectos) y 500 (error de aplicación)
+- ✅ El sistema debe mantener backup de datos por 30 días adicionales
+- ✅ El sistema debe registrar el proceso de desregistro en auditoría
+
+**Ejemplo de desregistro:**
+
+```json
+{
+  "id": 1234567890,
+  "operatorId": "65ca0a00d833e984e2608756",
+  "operatorName": "Operador Ciudadano"
+}
+```
+
+**Fuente:** Swagger MinTIC - `/apis/unregisterCitizen`
+
+---
+
+## 2. Autenticación de Usuarios
+
+**Bounded Context:** Autenticación y Autorización  
+**Aggregate Root:** SesionUsuario  
+**Propósito:** Proteger acceso seguro al sistema
+
+### FR-AU-01: Autenticación de Ciudadanos
+
+**Como** ciudadano  
+**Quiero** autenticarme de forma segura  
+**Para** acceder a mi carpeta personal
+
+**Criterios de Aceptación:**
+
+- ✅ El sistema debe implementar autenticación básica con usuario y contraseña
+- ✅ El sistema debe generar tokens JWT con expiración
+- ✅ El sistema debe invalidar sesiones después de inactividad
+- ✅ El sistema debe registrar todos los intentos de autenticación (exitosos y fallidos)
+- ✅ El sistema debe requerir re-autenticación para acciones sensibles
+- ✅ El sistema debe validar credenciales contra base de datos local
+
+**Fuente:** Caso de estudio página 3 - "debe haber un mecanismo sólido de autenticación"
+
+---
+
+### FR-AU-02: Autenticación de Funcionarios Institucionales ****
+
+**Como** funcionario de entidad institucional  
+**Quiero** autenticarme con credenciales institucionales  
+**Para** acceder a la carpeta institucional
+
+**Criterios de Aceptación:**
+
+- ✅ El sistema debe implementar autenticación básica con usuario y contraseña
+- ✅ El sistema debe validar que el funcionario esté autorizado por la entidad
+- ✅ El sistema debe generar tokens JWT con expiración
+- ✅ El sistema debe mantener trazabilidad de qué funcionario realizó cada acción
+- ✅ El sistema debe soportar roles diferenciados (consulta, solicitud, emisión)
+- ✅ El sistema debe permitir gestión de permisos por rol
+- ✅ El sistema debe mantener auditoría de cambios de permisos
+
+**Fuente:** DDD análisis - Carpeta Institucional requiere gestión de múltiples funcionarios
+
+---
+
+### FR-AU-03: Control de Acceso Granular
+
+**Como** sistema  
+**Quiero** implementar control de acceso complejo  
+**Para** evitar accesos no autorizados
+
+**Criterios de Aceptación:**
+
+- ✅ El sistema debe implementar permisos a nivel de documento
+- ✅ Solo el propietario puede ver sus documentos por defecto
+- ✅ Entidades solo pueden ver documentos explícitamente compartidos
+- ✅ El sistema debe implementar time-based access (acceso temporal)
+- ✅ El sistema debe implementar purpose-based access (acceso por propósito específico)
+- ✅ El sistema debe prevenir modificaciones no autorizadas
+- ✅ El sistema debe implementar principio de menor privilegio
+
+**Fuente:** Caso de estudio página 3 - "debe haber complejos sistemas de autorización para evitar que las personas no autorizadas vean o modifiquen los documentos"
+
+---
+
+### FR-AU-04: Auditoría de Seguridad
+
+**Como** operador  
+**Quiero** mantener logs de auditoría de todas las operaciones de seguridad  
+**Para** cumplir con requisitos regulatorios
+
+**Criterios de Aceptación:**
+
+- ✅ El sistema debe registrar todos los accesos a documentos
+- ✅ El sistema debe registrar todas las autorizaciones otorgadas/revocadas
+- ✅ El sistema debe registrar todos los cambios de permisos
+- ✅ Los logs deben ser inmutables
+- ✅ Los logs deben conservarse por mínimo 5 años
+- ✅ El sistema debe permitir consulta de logs por período y usuario
+- ✅ El sistema debe generar reportes de auditoría
+
+**Fuente:** Caso de estudio - implícito por requisitos de seguridad
+
+---
+
+## 3. Subir Documentos
+
+**Bounded Context:** Carpeta Personal  
+**Aggregate Root:** CarpetaCiudadano  
+**Propósito:** Gestionar almacenamiento de documentos certificados y temporales
+
+### FR-SD-01: Almacenamiento de Documentos Certificados
+
+**Como** ciudadano  
+**Quiero** almacenar documentos certificados (firmados digitalmente)  
+**Para** mantenerlos a perpetuidad sin límite de tamaño
+
+**Criterios de Aceptación:**
+
+- ✅ El sistema debe aceptar documentos firmados digitalmente
+- ✅ NO debe existir límite de tamaño para documentos certificados
+- ✅ El sistema debe almacenar los metadatos asociados:
+  - Clasificación: Tipo de documento (CEDULA, DIPLOMA, ACTA_GRADO, etc.)
+  - Identificación: Título, número de documento
+  - Contexto: EDUCACION, NOTARIA, REGISTRADURIA, SALUD, etc.
+  - Entidad avaladora: Quién certifica el documento
+  - Fechas: Emisión, vigencia, recepción
+  - Tags: Etiquetas adicionales para búsqueda
+- ✅ El sistema debe preservar la firma digital junto con el documento
+- ✅ El sistema debe calcular y almacenar el hash SHA-256 del documento
+- ✅ El sistema debe asignar UUID único a cada documento
+- ✅ El sistema debe validar la integridad del documento antes de almacenar
 
 **Tipos de documentos certificados:**
+
 - Documentos de identidad (Registraduría)
 - Diplomas y actas de grado (Instituciones educativas)
 - Certificaciones de alergias
@@ -95,1029 +244,407 @@ El sistema debe almacenar documentos certificados (firmados digitalmente) a perp
 
 ---
 
-### RF-CP-03: Almacenamiento de Documentos Temporales
+### FR-SD-02: Almacenamiento de Documentos Temporales ****
 
-**Prioridad:** Alta
-**Actores:** Ciudadano
-
-**Descripción:**
-El sistema debe permitir almacenar documentos temporales (no certificados) con límites por usuario.
+**Como** ciudadano  
+**Quiero** almacenar documentos temporales (no certificados)  
+**Para** tener un espacio limitado para documentos personales
 
 **Criterios de Aceptación:**
-- El sistema debe establecer un límite de documentos temporales por usuario
-- El sistema debe distinguir claramente entre documentos certificados y temporales
-- El sistema debe permitir al ciudadano subir documentos sin firma digital
-- El sistema debe informar al usuario sobre su cuota disponible
-- El sistema debe permitir eliminar documentos temporales
-- Los documentos temporales deben marcarse como estado TEMPORAL
+
+- ✅ El sistema debe establecer un límite de documentos temporales por usuario (máximo 100 documentos)
+- ✅ El sistema debe establecer un límite de espacio (máximo 500 MB para documentos temporales)
+- ✅ El sistema debe distinguir claramente entre documentos certificados y temporales
+- ✅ El sistema debe permitir al ciudadano subir documentos sin firma digital
+- ✅ El sistema debe informar al usuario sobre su cuota disponible en tiempo real
+- ✅ El sistema debe permitir eliminar documentos temporales
+- ✅ Los documentos temporales deben marcarse como estado TEMPORAL
+- ✅ El sistema debe notificar cuando se alcance el 80% y 100% del límite
 
 **Fuente:** Caso de estudio página 3 - "La cantidad de documentos no certificados estará limitada por usuario"
 
 ---
 
-### RF-CP-04: Recepción Automática de Documentos por Email
+### FR-SD-03: Recepción de Documentos por Ciudadano
 
-**Prioridad:** Alta
-**Actores:** Operador, Remitente Externo
-
-**Descripción:**
-Los documentos enviados al email del ciudadano deben aparecer automáticamente en su carpeta.
+**Como** ciudadano  
+**Quiero** recibir documentos en mi carpeta o por email  
+**Para** acceder a documentos enviados por entidades
 
 **Criterios de Aceptación:**
-- El sistema debe procesar documentos enviados a `{usuario}@carpetacolombia.co`
-- Los documentos recibidos deben aparecer automáticamente en la carpeta
-- El sistema debe extraer y almacenar metadatos del documento
-- El sistema debe validar firmas digitales si existen
-- El sistema debe generar notificación de documento recibido
 
-**Fuente:** Caso de estudio página 1 - "todos los documentos que se le envíen a esa dirección aparecerán en la carpeta"
-
----
-
-### RF-CP-05: Visualización y Descarga de Documentos
-
-**Prioridad:** Alta
-**Actores:** Ciudadano
-
-**Descripción:**
-Los ciudadanos deben poder visualizar y descargar sus documentos.
-
-**Criterios de Aceptación:**
-- El sistema debe permitir visualizar documentos sin descargarlos (vista previa)
-- El sistema debe permitir descargar documentos individuales
-- Los documentos descargados deben mantener su firma digital
-- El sistema debe soportar formatos: PDF, JPEG, PNG
-- El sistema debe validar la integridad del documento antes de descarga (verificación de hash)
-
-**Fuente:** Caso de estudio página 2 - "Andrés podrá descargarlos para imprimirlos, o dejarlos allí para su archivo a perpetuidad"
-
----
-
-### RF-CP-06: Compartir Documentos con Entidades
-
-**Prioridad:** Alta
-**Actores:** Ciudadano, Entidad Institucional (Rol Receptor)
-
-**Descripción:**
-Los ciudadanos deben poder armar paquetes de documentos para enviar a entidades.
-
-**Criterios de Aceptación:**
-- El sistema debe permitir seleccionar múltiples documentos
-- El sistema debe permitir "armar un paquete de documentación"
-- El sistema debe identificar si la entidad destinataria tiene operador
-- Si la entidad tiene operador: enviar a su carpeta institucional
-- Si la entidad NO tiene operador: enviar por correo electrónico
-- Los documentos enviados deben mantener su firma digital
-- El sistema debe registrar la compartición en el historial
-
-**Fuente:** Caso de estudio página 2 - "Andrés puede armar un paquete de documentación para enviárselo a la entidad"
-
----
-
-### RF-CP-07: Historial de Accesos
-
-**Prioridad:** Media
-**Actores:** Ciudadano
-
-**Descripción:**
-El sistema debe mantener un historial completo de accesos a los documentos del ciudadano.
-
-**Criterios de Aceptación:**
-- El sistema debe registrar cada acceso a documentos
-- El historial debe incluir: quién accedió, cuándo, qué documento, tipo de acción
-- El ciudadano debe poder consultar su historial de accesos
-- El historial debe ser inmutable (no puede modificarse)
-- El sistema debe almacenar el historial por al menos 5 años
-
-**Fuente:** DDD análisis - Aggregate CarpetaCiudadano incluye "Historial Accesos"
-
----
-
-### RF-CP-08: Gestión de Metadatos
-
-**Prioridad:** Alta
-**Actores:** Operador, Entidad Institucional (Rol Emisor)
-
-**Descripción:**
-El sistema debe almacenar y gestionar metadatos detallados para cada documento.
-
-**Criterios de Aceptación:**
-- El sistema debe almacenar los siguientes metadatos:
-  - **Clasificación:** Tipo de documento (CEDULA, DIPLOMA, ACTA_GRADO, etc.)
-  - **Identificación:** Título, número de documento
-  - **Contexto:** EDUCACION, NOTARIA, REGISTRADURIA, SALUD, etc.
-  - **Entidad avaladora:** Quién certifica el documento
-  - **Fechas:** Emisión, vigencia, recepción
-  - **Tags:** Etiquetas adicionales para búsqueda
-- El sistema debe permitir búsqueda por metadatos
-- Los metadatos deben enviarse junto con el documento en transferencias
-
-**Fuente:** Caso de estudio página 2 - "los metadatos asociados, los cuales permiten clasificarlo, identificarlo, contextualizarlo"
-
----
-
-## 2. Carpeta Institucional [CORE]
-
-**Bounded Context:** Carpeta Institucional
-**Aggregate Root:** CarpetaInstitucion
-**Propósito:** Gestionar repositorios virtuales de entidades públicas y privadas
-
-### RF-CI-01: Creación de Carpeta Institucional
-
-**Prioridad:** Alta
-**Actores:** Entidad, Operador
-
-**Descripción:**
-El sistema debe crear carpetas institucionales para entidades públicas y privadas.
-
-**Criterios de Aceptación:**
-- El sistema debe crear carpetas para entidades públicas (MEN, Registraduría, Embajadas)
-- El sistema debe crear carpetas para entidades privadas (empresas)
-- La carpeta debe tener identificador único (UUID)
-- El sistema debe registrar el tipo de institución
-- El sistema debe establecer el operador actual
-- El sistema debe permitir convenios con operadores (ej: MEN con GovCarpeta)
-
-**Fuente:** Caso de estudio página 2 - "El MEN tiene un convenio con un operador de carpeta llamado GovCarpeta"
-
----
-
-### RF-CI-02: Emisión de Documentos Certificados
-
-**Prioridad:** Alta
-**Actores:** Entidad Institucional (Rol Emisor), Operador
-
-**Descripción:**
-Las entidades deben poder generar y enviar documentos certificados a ciudadanos.
-
-**Criterios de Aceptación:**
-- El sistema debe permitir a entidades crear documentos firmados digitalmente
-- El sistema debe asociar los metadatos correspondientes
-- El sistema debe iniciar la transferencia al ciudadano destinatario
-- El sistema debe registrar el documento en la carpeta institucional (como emitido)
-- La firma digital debe cumplir estándares legales
-
-**Fuente:** Caso de estudio página 2 - "procederá a subir los documentos firmados digitalmente para que le sean entregados a Andrés"
-
----
-
-### RF-CI-03: Recepción de Documentos desde Ciudadanos
-
-**Prioridad:** Alta
-**Actores:** Entidad Institucional (Rol Receptor), Ciudadano
-
-**Descripción:**
-Las entidades deben poder recibir documentos enviados por ciudadanos.
-
-**Criterios de Aceptación:**
-- El sistema debe almacenar documentos recibidos en la carpeta institucional
-- El sistema debe validar firmas digitales de documentos recibidos
-- El sistema debe asociar documentos recibidos al caso/trámite correspondiente
-- El sistema debe notificar a la entidad de documentos recibidos
-- El sistema debe permitir visualización y descarga de documentos recibidos
-
-**Fuente:** Caso de estudio página 2 - "los documentos le llegarán a través de su operador y le aparecerán en su carpeta institucional"
-
----
-
-### RF-CI-04: Solicitud de Documentos a Ciudadanos
-
-**Prioridad:** Alta
-**Actores:** Entidad, Funcionario, Ciudadano
-
-**Descripción:**
-Las entidades deben poder solicitar documentos específicos a ciudadanos.
-
-**Criterios de Aceptación:**
-- El sistema debe permitir crear una petición de documentos dirigida a un ciudadano
-- La petición debe especificar lista de documentos requeridos
-- El sistema debe enviar la solicitud al operador del ciudadano
-- El sistema debe rastrear el estado de la solicitud (PENDIENTE, PARCIAL, COMPLETA)
-- El sistema debe permitir asociar solicitudes a casos/trámites
-
-**Ejemplo de solicitud:**
-- Cédula
-- Pasaporte
-- Carta laboral
-- Extractos bancarios
-
-**Fuente:** Caso de estudio página 2-3 - "registró una petición de documentos dirigida a Andrés"
-
----
-
-### RF-CI-05: Gestión Multi-usuario
-
-**Prioridad:** Media
-**Actores:** Entidad, Funcionarios
-
-**Descripción:**
-Las entidades deben poder tener múltiples funcionarios con diferentes roles.
-
-**Criterios de Aceptación:**
-- El sistema debe permitir múltiples usuarios por entidad
-- El sistema debe soportar roles diferenciados (ej: consulta, solicitud, emisión)
-- El sistema debe mantener trazabilidad de qué funcionario realizó cada acción
-- El sistema debe permitir gestión de permisos por rol
-
-**Fuente:** DDD análisis - Carpeta Institucional requiere gestión de múltiples funcionarios
-
----
-
-## 3. Transferencia de Documentos [CORE]
-
-**Bounded Context:** Transferencia de Documentos
-**Aggregate Root:** Transferencia
-**Propósito:** Gestionar envío P2P de documentos entre operadores
-
-### RF-TD-01: Transferencia Directa entre Operadores
-
-**Prioridad:** Alta
-**Actores:** Operador Origen, Operador Destino, MinTIC
-
-**Descripción:**
-El sistema debe realizar transferencias directas de documentos entre operadores sin pasar por el centralizador.
-
-**Criterios de Aceptación:**
-- El sistema debe consultar al centralizador MinTIC **solo** para ubicar el operador destino
-- La transferencia de documentos debe ser **DIRECTA** entre operadores (P2P)
-- Los documentos **NO** deben pasar por el centralizador MinTIC
-- El sistema debe transferir documentos junto con sus metadatos
-- El sistema debe transferir firmas digitales completas
-- El sistema debe generar ID único de transferencia (tracking)
-
-**Flujo:**
-1. Operador origen consulta a MinTIC: "¿Dónde está ciudadano X?"
-2. MinTIC responde: "Operador Y"
-3. Operador origen transfiere documentos DIRECTAMENTE a Operador Y
-4. NO pasa por centralizador
-
-**Fuente:** Caso de estudio página 2 - "La transferencia se debe hacer directamente, sin pasar por el centralizador"
-
----
-
-### RF-TD-02: Tracking de Transferencias
-
-**Prioridad:** Alta
-**Actores:** Operador, Ciudadano
-
-**Descripción:**
-El sistema debe proporcionar seguimiento completo de transferencias de documentos.
-
-**Criterios de Aceptación:**
-- El sistema debe asignar ID único de tracking a cada transferencia
-- El sistema debe registrar estados: INICIADA, EN_TRANSITO, ENTREGADA, FALLIDA
-- El sistema debe permitir consultar el estado de una transferencia
-- El sistema debe implementar reintentos automáticos en caso de fallo
-- El sistema debe notificar al destinatario cuando la transferencia se complete
-
-**Fuente:** DDD análisis - Aggregate Transferencia incluye "Tracking completo"
-
----
-
-### RF-TD-03: Envío a Entidades sin Operador
-
-**Prioridad:** Alta
-**Actores:** Operador, Entidad sin Carpeta
-
-**Descripción:**
-El sistema debe poder enviar documentos a entidades que no tienen operador.
-
-**Criterios de Aceptación:**
-- El sistema debe consultar al centralizador si la entidad tiene operador
-- Si NO tiene operador: enviar documentos por correo electrónico tradicional
-- Los documentos enviados por email deben mantener firma digital
-- El sistema debe enviar metadatos en formato legible
-- El sistema debe generar comprobante de envío
+- ✅ **Si el ciudadano está registrado en un operador:**
+  - Los documentos deben transferirse P2P entre operadores
+  - Los documentos deben aparecer automáticamente en la carpeta del ciudadano
+- ✅ **Si el ciudadano NO está registrado en ningún operador:**
+  - Los documentos deben enviarse por correo electrónico tradicional
+  - El sistema debe usar el email del ciudadano registrado en MinTIC
+- ✅ El sistema debe consultar MinTIC para determinar si el ciudadano tiene operador
+- ✅ El sistema debe extraer y almacenar metadatos del documento
+- ✅ El sistema debe generar notificación de documento recibido
+- ✅ El sistema debe mantener el documento en cola si la carpeta está en proceso de portabilidad
+- ✅ El sistema debe rechazar documentos de remitentes no autorizados
+
+**Flujo de decisión:**
+
+1. Entidad quiere enviar documento a ciudadano
+2. Sistema consulta MinTIC: "¿Ciudadano X tiene operador?"
+3. **Si SÍ:** Transferencia P2P operador → operador → carpeta ciudadano
+4. **Si NO:** Envío por email tradicional
 
 **Fuente:** Caso de estudio página 2 - "de lo contrario, le llegarán por correo electrónico"
 
 ---
 
-### RF-TD-04: Garantías de Entrega
+### FR-SD-04: Visualización y Descarga de Documentos
 
-**Prioridad:** Alta
-**Actores:** Operador Origen, Operador Destino
-
-**Descripción:**
-El sistema debe garantizar la entrega confiable de documentos.
+**Como** ciudadano  
+**Quiero** visualizar y descargar mis documentos  
+**Para** acceder a ellos cuando los necesite
 
 **Criterios de Aceptación:**
-- El sistema debe implementar confirmación de recepción (ACK)
-- El sistema debe implementar reintentos automáticos (máximo 3 intentos)
-- El sistema debe validar integridad mediante hash antes y después de transferencia
-- El sistema debe mantener timeout configurado por tipo de transferencia
-- El sistema debe notificar al origen si la transferencia falla definitivamente
 
-**Fuente:** DDD análisis - Transferencia incluye "Reintentos automáticos"
+- ✅ El sistema debe permitir visualizar documentos sin descargarlos (vista previa)
+- ✅ El sistema debe permitir descargar documentos individuales
+- ✅ Los documentos descargados deben mantener su firma digital
+- ✅ El sistema debe soportar formatos: PDF, JPEG, PNG
+- ✅ El sistema debe validar la integridad del documento antes de descarga (verificación de hash)
+- ✅ El sistema debe registrar cada acceso en el historial de accesos
+- ✅ El sistema debe generar URLs pre-firmadas con expiración para descargas seguras
+
+**Fuente:** Caso de estudio página 2 - "Andrés podrá descargarlos para imprimirlos, o dejarlos allí para su archivo a perpetuidad"
 
 ---
 
-## 4. Identidad y Registro [CORE]
+## 4. Autenticar/Firmar Documentos
 
-**Bounded Context:** Identidad y Registro
-**Aggregate Root:** RegistroCiudadano, RegistroInstitucion
-**Propósito:** Gestionar identidad permanente y registro inicial
+**Bounded Context:** Firma y Certificación  
+**Aggregate Root:** DocumentoCertificado  
+**Propósito:** Garantizar autenticidad legal de documentos
 
-### RF-IR-01: Registro Inicial de Ciudadano
+### FR-AF-01: Autenticación de Documentos
 
-**Prioridad:** Alta
-**Actores:** Ciudadano, Operador, Registraduría, MinTIC
-
-**Descripción:**
-El sistema debe registrar nuevos ciudadanos verificando su identidad con la Registraduría.
+**Como** entidad institucional  
+**Quiero** autenticar documentos usando el servicio de MinTIC  
+**Para** garantizar su autenticidad legal
 
 **Criterios de Aceptación:**
-- El sistema debe realizar procedimiento de verificación de identidad
-- El sistema debe consultar a la Registraduría Nacional para validar cédula
-- El sistema debe recibir documento de identidad firmado por Registraduría
-- El sistema debe informar a MinTIC sobre el nuevo registro
-- MinTIC debe asignar email permanente único
-- El sistema debe crear la carpeta del ciudadano
-- El sistema debe subir cédula firmada como primer documento
-- El sistema debe verificar que el ciudadano NO esté ya registrado en otro operador
 
-**Fuente:** Caso de estudio página 1 - "El operador primero realiza un procedimiento de verificación y una consulta a la Registraduría"
+- ✅ El sistema debe usar `/apis/authenticateDocument` con:
+  - `idCitizen`: Identificación del ciudadano destinatario
+  - `UrlDocument`: URL del documento a autenticar (ej: S3)
+  - `documentTitle`: Título del documento
+- ✅ El sistema debe manejar respuesta 200 con mensaje de confirmación
+- ✅ El sistema debe manejar errores 204 (sin contenido), 501 (parámetros incorrectos) y 500 (error de aplicación)
+- ✅ El sistema debe mantener trazabilidad de qué funcionario solicitó la autenticación
+- ✅ El sistema debe almacenar documentos autenticados con metadatos de autenticación
+- ✅ El sistema debe registrar el proceso de autenticación en auditoría
+
+**Ejemplo de autenticación:**
+
+```json
+{
+  "idCitizen": 1234567890,
+  "UrlDocument": "https://bucket.s3.amazonaws.com/documento.pdf?AWSAccessKeyId=...",
+  "documentTitle": "Diploma Grado"
+}
+```
+
+**Fuente:** Swagger MinTIC - `/apis/authenticateDocument`
 
 ---
 
-### RF-IR-02: Generación de Email Permanente
+## 5. Transferencia de Operador
 
-**Prioridad:** Alta
-**Actores:** MinTIC, Operador
-
-**Descripción:**
-El sistema debe generar un email único e inmutable para cada ciudadano.
-
-**Criterios de Aceptación:**
-- El formato debe ser: `{nombre}{inicial}.{apellido}{inicial}.{secuencial}@carpetacolombia.co`
-- El email debe ser único en todo el sistema nacional
-- El email **NUNCA** puede cambiar después de la primera asignación
-- El email debe funcionar independientemente del operador actual
-- MinTIC debe mantener el registro email → operador actual
-
-**Ejemplo:**
-- Andrés Ricardo Zapata Pérez → `andresr.zapatap.20168@carpetacolombia.co`
-
-**Fuente:** Caso de estudio página 1 - "la cuenta de correo generada para cada ciudadano no puede ser cambiada después de la primera vez"
-
----
-
-### RF-IR-03: Registro de Entidades
-
-**Prioridad:** Alta
-**Actores:** Entidad, Operador, MinTIC
-
-**Descripción:**
-El sistema debe registrar entidades públicas y privadas.
-
-**Criterios de Aceptación:**
-- El sistema debe validar identidad de la entidad (RUT, Cámara de Comercio)
-- El sistema debe diferenciar entre entidades públicas y privadas
-- El sistema debe informar a MinTIC sobre el nuevo registro
-- El sistema debe crear carpeta institucional
-- El sistema debe establecer convenios con operadores si aplica
-
-**Fuente:** Caso de estudio - implícito por MEN, Embajadas, empresas privadas
-
----
-
-### RF-IR-04: Restricción Un Ciudadano - Un Operador
-
-**Prioridad:** Alta
-**Actores:** Ciudadano, Operador, MinTIC
-
-**Descripción:**
-El sistema debe garantizar que un ciudadano solo esté registrado ante un operador a la vez.
-
-**Criterios de Aceptación:**
-- MinTIC debe mantener registro único: ciudadano → operador actual
-- El sistema debe rechazar intentos de registro duplicado
-- El sistema debe validar registro único antes de aceptar nuevo ciudadano
-- Solo se permite cambio mediante proceso de portabilidad formal
-
-**Fuente:** Caso de estudio página 1 - "Un ciudadano sólo puede estar registrado ante un operador a la vez"
-
----
-
-## 5. Gestión de Portabilidad [CORE]
-
-**Bounded Context:** Gestión de Portabilidad
-**Aggregate Root:** ProcesoPortabilidad
+**Bounded Context:** Gestión de Portabilidad  
+**Aggregate Root:** ProcesoPortabilidad  
 **Propósito:** Gestionar cambio de operador manteniendo identidad permanente
 
-### RF-PO-01: Solicitud de Portabilidad
+### FR-TO-01: Consulta de Operadores Disponibles
 
-**Prioridad:** Alta
-**Actores:** Ciudadano, Operador Actual, Operador Destino
-
-**Descripción:**
-Los ciudadanos deben poder solicitar transferencia a otro operador.
+**Como** operador  
+**Quiero** consultar la lista de operadores disponibles  
+**Para** facilitar transferencias de ciudadanos
 
 **Criterios de Aceptación:**
-- El sistema debe permitir al ciudadano iniciar proceso de portabilidad
-- El sistema debe validar identidad del ciudadano
-- El sistema debe verificar que el operador destino esté activo
-- El sistema debe crear un ProcesoPortabilidad con estado INICIADO
-- El sistema debe establecer plazo máximo de 72 horas
 
-**Fuente:** Caso de estudio página 1 - "puede solicitar la transferencia de un operador a otro"
+- ✅ El sistema debe usar `/apis/getOperators` para obtener lista de operadores
+- ✅ El sistema debe manejar respuesta 200 con array de operadores:
+  - `OperatorId`: ID del operador
+  - `operatorName`: Nombre del operador
+  - `transferAPIURL`: URL para transferencias
+- ✅ El sistema debe manejar errores 501 (parámetros incorrectos) y 500 (error de aplicación)
+- ✅ El sistema debe cachear la lista de operadores para optimizar rendimiento
+- ✅ El sistema debe actualizar cache periódicamente
+
+**Ejemplo de respuesta:**
+
+```json
+[
+  {
+    "OperatorId": "65ca0a00d833e984e2608756",
+    "operatorName": "Operador 123",
+    "transferAPIURL": "http://mioperador.com/api/transferCitizen"
+  }
+]
+```
+
+**Fuente:** Swagger MinTIC - `/apis/getOperators`
 
 ---
 
-### RF-PO-02: Migración Completa de Datos
+### FR-TO-02: Registro de Endpoints de Transferencia
 
-**Prioridad:** Alta
-**Actores:** Operador Origen, Operador Destino, MinTIC
-
-**Descripción:**
-El sistema debe transferir todos los datos del ciudadano al nuevo operador.
+**Como** operador  
+**Quiero** registrar mis endpoints para recibir transferencias  
+**Para** permitir transferencias P2P entre operadores
 
 **Criterios de Aceptación:**
-- El sistema debe exportar TODOS los documentos (certificados y temporales)
-- El sistema debe exportar TODOS los metadatos
-- El sistema debe exportar historial de accesos completo
-- El sistema debe validar integridad de todos los documentos transferidos
-- El sistema debe garantizar que NO se pierdan documentos
-- El proceso debe completarse en máximo 72 horas
-- El sistema debe coordinar con MinTIC la actualización del registro
 
-**Fuente:** DDD análisis - ProcesoPortabilidad incluye "Migración de datos" con "Plazo 72h"
+- ✅ El sistema debe usar `/apis/registerTransferEndPoint` con:
+  - `idOperator`: ID del operador
+  - `endPoint`: URL para recibir transferencias
+  - `endPointConfirm`: URL para confirmar transferencias (opcional)
+- ✅ El sistema debe manejar respuesta 201 (actualizado exitosamente)
+- ✅ El sistema debe manejar errores 501 (parámetros incorrectos) y 500 (error de aplicación)
+- ✅ El sistema debe registrar endpoints en formato estándar
+- ✅ El sistema debe mantener actualizados los endpoints de transferencia
+
+**Ejemplo de registro:**
+
+```json
+{
+  "idOperator": "65ca0a00d833e984e2608756",
+  "endPoint": "http://mioperador.com/api/transferCitizen",
+  "endPointConfirm": "http://mioperador.com/api/transferCitizenConfirm"
+}
+```
+
+**Fuente:** Swagger MinTIC - `/apis/registerTransferEndPoint`
 
 ---
 
-### RF-PO-03: Preservación del Email durante Portabilidad
+### FR-TO-03: Envío a Ciudadanos sin Operador ***
 
-**Prioridad:** Alta
-**Actores:** MinTIC, Operador Origen, Operador Destino
-
-**Descripción:**
-El email del ciudadano debe permanecer constante durante y después de la portabilidad.
+**Como** operador  
+**Quiero** enviar documentos a ciudadanos que no tienen operador  
+**Para** garantizar entrega universal
 
 **Criterios de Aceptación:**
-- El email NO debe cambiar durante la portabilidad
-- MinTIC debe actualizar registro: email → nuevo operador
-- Los documentos enviados al email durante portabilidad NO deben perderse
-- El enrutamiento de emails debe actualizarse automáticamente
 
-**Fuente:** Caso de estudio página 1 - "la cuenta de correo generada para cada ciudadano no puede ser cambiada"
+- ✅ El sistema debe consultar MinTIC para determinar si el ciudadano tiene operador
+- ✅ **Si el ciudadano NO tiene operador:** enviar documentos por correo electrónico tradicional
+- ✅ **Si el ciudadano SÍ tiene operador:** transferencia P2P directa
+- ✅ Los documentos enviados por email deben mantener firma digital
+- ✅ El sistema debe enviar metadatos en formato legible
+- ✅ El sistema debe generar comprobante de envío
+- ✅ El sistema debe usar plantillas de email profesionales
+- ✅ El sistema debe permitir configuración de remitente por operador
+
+**Flujo de decisión:**
+
+1. Operador quiere enviar documento a ciudadano
+2. Consulta MinTIC: "¿Ciudadano X tiene operador?"
+3. **Si SÍ:** Transferencia P2P directa
+4. **Si NO:** Envío por email tradicional
+
+**Fuente:** Caso de estudio página 2 - "de lo contrario, le llegarán por correo electrónico"
 
 ---
 
-### RF-PO-04: Coordinación entre Operadores
+### FR-TO-04: Proceso de Transferencia de Ciudadano
 
-**Prioridad:** Alta
-**Actores:** Operador Origen, Operador Destino, MinTIC
-
-**Descripción:**
-El sistema debe coordinar la portabilidad entre operadores origen y destino.
+**Como** operador origen  
+**Quiero** transferir un ciudadano a otro operador  
+**Para** completar la portabilidad
 
 **Criterios de Aceptación:**
-- El sistema debe implementar protocolo de coordinación P2P
-- Operador origen debe preparar paquete de migración
-- Operador destino debe confirmar recepción
-- Operador destino debe validar integridad de datos recibidos
-- MinTIC debe actualizar registro solo después de confirmación
-- Operador origen debe mantener datos por 30 días adicionales (backup)
 
-**Fuente:** DDD análisis - ProcesoPortabilidad incluye "Coordinación 2 operadores"
+- ✅ El sistema debe desregistrar al ciudadano usando `/apis/unregisterCitizen`
+- ✅ El sistema debe transferir datos directamente al operador destino usando su `transferAPIURL`
+- ✅ El sistema debe registrar al ciudadano en el operador destino usando `/apis/registerCitizen`
+- ✅ El sistema debe exportar TODOS los documentos (certificados y temporales)
+- ✅ El sistema debe exportar TODOS los metadatos
+- ✅ El sistema debe validar integridad de todos los documentos transferidos
+
+**Flujo de transferencia:**
+
+1. Desregistrar ciudadano del operador origen
+2. Transferir datos P2P al operador destino
+3. Registrar ciudadano en operador destino
+
+**Fuente:** Swagger MinTIC - combinación de endpoints de registro/desregistro
 
 ---
 
-### RF-PO-05: Gestión de Documentos en Tránsito
+### FR-TO-05: Registro de Operador
 
-**Prioridad:** Alta
-**Actores:** Operador Origen, Operador Destino, MinTIC
-
-**Descripción:**
-El sistema debe manejar documentos que llegan durante el proceso de portabilidad.
+**Como** operador  
+**Quiero** registrarme en el sistema MinTIC  
+**Para** poder operar en el ecosistema de carpeta ciudadana
 
 **Criterios de Aceptación:**
-- Los documentos enviados durante portabilidad deben encolarse
-- Una vez completada la portabilidad, documentos deben entregarse al nuevo operador
-- NO debe haber pérdida de documentos durante la transición
-- El sistema debe notificar al ciudadano si hay documentos pendientes de entrega
+
+- ✅ El sistema debe usar `/apis/registerOperator` con:
+  - `nameOperator`: Nombre del operador
+  - `adress`: Dirección del operador
+  - `contactMail`: Email de contacto
+  - `participants`: Array de nombres de participantes del equipo
+- ✅ El sistema debe manejar respuesta 201 con ID del operador generado
+- ✅ El sistema debe manejar errores 501 (parámetros incorrectos) y 500 (error de aplicación)
+- ✅ El sistema debe almacenar el ID del operador para futuras operaciones
+
+**Ejemplo de registro:**
+
+```json
+{
+  "nameOperator": "Operador 123",
+  "adress": "Cra 34 # 35 -67",
+  "contactMail": "info@operador123.com",
+  "participants": ["Nombre 1", "Nombre 2", "Nombre 3"]
+}
+```
+
+**Fuente:** Swagger MinTIC - `/apis/registerOperator`
+
+---
+
+### FR-TO-06: Gestión de Documentos en Tránsito ****
+
+**Como** operador origen  
+**Quiero** manejar documentos que llegan durante la portabilidad  
+**Para** evitar pérdida de información
+
+**Criterios de Aceptación:**
+
+- ✅ Los documentos enviados durante portabilidad deben encolarse
+- ✅ Una vez completada la portabilidad, documentos deben entregarse al nuevo operador
+- ✅ NO debe haber pérdida de documentos durante la transición
+- ✅ El sistema debe notificar al ciudadano si hay documentos pendientes de entrega
+- ✅ El sistema debe mantener cola temporal durante portabilidad
+- ✅ El sistema debe validar entrega de documentos pendientes
 
 **Fuente:** DDD análisis - "Impacto de portabilidad en documentos en tránsito"
 
----
-
-## SUPPORTING DOMAIN
-
----
-
-## 6. Autenticación y Autorización [SUPPORT]
-
-**Bounded Context:** Autenticación y Autorización
-**Aggregate Root:** SesionUsuario, AutorizacionCompartir
-**Propósito:** Proteger acceso a carpetas y documentos
-
-### RF-AA-01: Autenticación de Ciudadanos
-
-**Prioridad:** Alta
-**Actores:** Ciudadano, Operador
-
-**Descripción:**
-El sistema debe implementar autenticación sólida para acceso a carpetas.
-
-**Criterios de Aceptación:**
-- El sistema debe implementar autenticación multi-factor (MFA)
-- El sistema debe soportar autenticación biométrica (opcional)
-- El sistema debe generar tokens JWT con expiración
-- El sistema debe invalidar sesiones después de inactividad
-- El sistema debe registrar todos los intentos de autenticación (exitosos y fallidos)
-
-**Fuente:** Caso de estudio página 3 - "debe haber un mecanismo sólido de autenticación"
-
----
-
-### RF-AA-02: Autorización de Compartición
-
-**Prioridad:** Alta
-**Actores:** Ciudadano, Entidad
-
-**Descripción:**
-El ciudadano debe autorizar explícitamente el envío de documentos.
-
-**Criterios de Aceptación:**
-- El sistema debe requerir autorización explícita del ciudadano
-- El sistema debe permitir autorización selectiva (elegir qué documentos)
-- El sistema debe permitir rechazar solicitudes
-- El sistema debe registrar todas las autorizaciones en auditoría
-- La autorización debe tener vigencia temporal configurable
-
-**Fuente:** Caso de estudio página 3 - "entró a su carpeta para autorizar el envío de los documentos solicitados"
-
----
-
-### RF-AA-03: Control de Acceso Granular
-
-**Prioridad:** Alta
-**Actores:** Sistema, Ciudadano, Entidad
-
-**Descripción:**
-El sistema debe implementar control de acceso complejo para evitar accesos no autorizados.
-
-**Criterios de Aceptación:**
-- El sistema debe implementar permisos a nivel de documento
-- Solo el propietario puede ver sus documentos por defecto
-- Entidades solo pueden ver documentos explícitamente compartidos
-- El sistema debe implementar time-based access (acceso temporal)
-- El sistema debe implementar purpose-based access (acceso por propósito específico)
-- El sistema debe prevenir modificaciones no autorizadas
-
-**Fuente:** Caso de estudio página 3 - "debe haber complejos sistemas de autorización para evitar que las personas no autorizadas vean o modifiquen los documentos"
-
----
-
-### RF-AA-04: Auditoría de Seguridad
-
-**Prioridad:** Alta
-**Actores:** Operador, Auditor
-
-**Descripción:**
-El sistema debe mantener logs de auditoría de todas las operaciones de seguridad.
-
-**Criterios de Aceptación:**
-- El sistema debe registrar todos los accesos a documentos
-- El sistema debe registrar todas las autorizaciones otorgadas/revocadas
-- El sistema debe registrar todos los cambios de permisos
-- Los logs deben ser inmutables
-- Los logs deben conservarse por mínimo 5 años
-
-**Fuente:** Caso de estudio - implícito por requisitos de seguridad
-
----
-
-## 7. Firma y Certificación [SUPPORT]
-
-**Bounded Context:** Firma y Certificación
-**Aggregate Root:** DocumentoCertificado
-**Propósito:** Garantizar autenticidad legal de documentos
-
-### RF-FC-01: Firma Digital de Documentos
-
-**Prioridad:** Alta
-**Actores:** Entidad Institucional (Rol Emisor), Operador
-
-**Descripción:**
-El sistema debe soportar firma digital con validez legal.
-
-**Criterios de Aceptación:**
-- El sistema debe soportar firmas digitales X.509
-- El sistema debe soportar estándares: XAdES, PAdES
-- La firma debe incluir timestamp confiable
-- El sistema debe mantener cadena de confianza completa
-- La firma debe tener validez legal en Colombia
-
-**Fuente:** Caso de estudio página 2 - "los documentos electrónicos están firmados para que su autenticidad no pueda ser discutida"
-
----
-
-### RF-FC-02: Validación de Firmas Digitales
-
-**Prioridad:** Alta
-**Actores:** Operador, Sistema
-
-**Descripción:**
-El sistema debe validar firmas digitales de documentos recibidos.
-
-**Criterios de Aceptación:**
-- El sistema debe verificar cadena de certificados
-- El sistema debe verificar que el certificado no esté revocado
-- El sistema debe verificar timestamp de firma
-- El sistema debe verificar integridad del documento (hash)
-- El sistema debe generar resultado de verificación detallado
-
-**Fuente:** Caso de estudio página 2 - "autenticidad no pueda ser discutida"
-
----
-
-### RF-FC-03: Certificados de Entidades con Rol Emisor
-
-**Prioridad:** Alta
-**Actores:** Entidad Institucional (Rol Emisor), Autoridad Certificadora
-
-**Descripción:**
-El sistema debe gestionar certificados de entidades autorizadas a emitir documentos.
-
-**Criterios de Aceptación:**
-- El sistema debe mantener registro de entidades certificadas
-- El sistema debe validar certificados contra autoridad certificadora reconocida
-- El sistema debe soportar renovación de certificados
-- El sistema debe notificar cuando certificados estén próximos a vencer
-- El sistema debe mantener histórico de certificados
-
-**Fuente:** Caso de estudio - implícito por firma digital legal
-
----
-
-## GENERIC SUBDOMAIN
-
----
-
-## 8. Notificaciones [GENERIC]
-
-**Bounded Context:** Notificaciones
-**Aggregate Root:** Notificacion
-**Propósito:** Comunicar eventos a usuarios
-
-### RF-NO-01: Notificación de Documentos Recibidos
-
-**Prioridad:** Alta
-**Actores:** Ciudadano, Operador
-
-**Descripción:**
-El sistema debe notificar al ciudadano cuando recibe documentos.
-
-**Criterios de Aceptación:**
-- El sistema debe enviar notificación por email
-- El sistema debe enviar notificación push a app móvil (si disponible)
-- La notificación debe incluir: remitente, tipo de documento, fecha
-- La notificación debe incluir enlace directo a la carpeta
-- El sistema debe soportar preferencias de notificación del usuario
-
-**Fuente:** Caso de estudio página 2 - "Andrés recibirá una notificación por correo electrónico"
-
----
-
-### RF-NO-02: Notificación de Solicitudes de Documentos
-
-**Prioridad:** Alta
-**Actores:** Ciudadano, Operador
-
-**Descripción:**
-El sistema debe notificar al ciudadano cuando recibe solicitudes de documentos.
-
-**Criterios de Aceptación:**
-- El sistema debe enviar notificación por SMS
-- El sistema debe enviar notificación por Email
-- La notificación debe incluir: entidad solicitante, lista de documentos, plazo
-- El sistema debe permitir respuesta directa desde la notificación
-- Las notificaciones deben ser multi-idioma
-
-**Fuente:** Caso de estudio página 2-3 - "Andrés recibió a través de un SMS y de un email la notificación de la solicitud"
-
----
-
-### RF-NO-03: Notificaciones de Portabilidad
-
-**Prioridad:** Media
-**Actores:** Ciudadano, Operador
-
-**Descripción:**
-El sistema debe notificar sobre el proceso de portabilidad.
-
-**Criterios de Aceptación:**
-- El sistema debe notificar inicio de portabilidad
-- El sistema debe notificar progreso de migración
-- El sistema debe notificar finalización exitosa
-- El sistema debe notificar si hay problemas en la portabilidad
-
-**Fuente:** DDD análisis - Proceso de portabilidad requiere comunicación con ciudadano
-
----
-
-## 9. Servicios Premium [GENERIC]
-
-**Bounded Context:** Servicios Premium
-**Aggregate Root:** SuscripcionPremium, CasoPQRS
-**Propósito:** Servicios opcionales de pago
-
-### RF-PR-01: Modelo de Servicios Básicos vs Premium
-
-**Prioridad:** Media
-**Actores:** Operador, Ciudadano, Empresa
-
-**Descripción:**
-El operador debe ofrecer servicios básicos gratuitos y servicios Premium de pago.
-
-**Criterios de Aceptación:**
-- **Servicios básicos gratuitos (obligatorios):**
-  - Almacenamiento ilimitado de documentos certificados
-  - Recepción y envío de documentos
-  - Compartición de documentos
-  - Portabilidad entre operadores
-- **Servicios Premium (opcionales de pago):**
-  - Almacenamiento extendido de documentos temporales
-  - APIs de integración empresarial
-  - Servicios especializados (PQRS, workflows personalizados)
-
-**Fuente:** Caso de estudio página 1 - "servicios básicos gratuitos" y "servicios 'Premium' por los cuales podrá cobrar"
-
----
-
-### RF-PR-02: Gestión de PQRS Empresarial
-
-**Prioridad:** Baja
-**Actores:** Empresa, Operador Premium, Ciudadano
-
-**Descripción:**
-Servicio Premium para gestión de casos PQRS empresariales.
-
-**Criterios de Aceptación:**
-- El sistema debe permitir a empresas crear casos de soporte
-- El sistema debe permitir solicitar documentos a clientes (cualquier operador)
-- El sistema debe integrar documentos al caso PQRS
-- El sistema debe generar workflows de aprobación
-- Este servicio debe generar cobro al usuario empresarial
-
-**Ejemplo:** Operador de TV/Internet solicita documentos para PQRS
-
-**Fuente:** Caso de estudio página 3 - "servicio Premium ofrecido por el operador PQCarpeta"
-
----
-
-## 10. Analytics [GENERIC]
-
-**Bounded Context:** Analytics
-**Aggregate Root:** ConsultaAnalytica, VistaMaterializada
-**Propósito:** Análisis de metadatos para el Estado
-
-### RF-AN-01: Análisis de Metadatos (No Contenido)
-
-**Prioridad:** Media
-**Actores:** Estado, Analista, Sistema
-
-**Descripción:**
-El sistema debe permitir análisis de metadatos sin acceder al contenido de documentos.
-
-**Criterios de Aceptación:**
-- El sistema debe permitir consultas sobre metadatos agregados
-- El sistema **NO** debe exponer contenido de documentos
-- El sistema debe garantizar privacidad (anonimización)
-- El análisis debe enfocarse en 3 contextos iniciales:
-  - **Notarías:** Tendencias en escrituras, transacciones
-  - **Educación:** Niveles educativos, instituciones, distribución geográfica
-  - **Registraduría:** Información demográfica
-
-**Ejemplo de pregunta:**
-- "¿Cuántos ciudadanos entre 25-35 años tienen título universitario en Bogotá?"
-- Respuesta basada en: edad (metadata), ubicación (metadata), tipo documento DIPLOMA (metadata)
-
-**Fuente:** Caso de estudio página 3 - "a partir del análisis de los metadatos asociados a los documentos"
-
----
-
-### RF-AN-02: Vistas Materializadas por Contexto
-
-**Prioridad:** Media
-**Actores:** Sistema, Analista
-
-**Descripción:**
-El sistema debe generar vistas materializadas por contexto para análisis eficiente.
-
-**Criterios de Aceptación:**
-- El sistema debe crear vistas materializadas para cada contexto (EDUCACION, NOTARIA, REGISTRADURIA)
-- Las vistas deben actualizarse periódicamente (batch nocturno)
-- Las vistas solo deben contener metadatos agregados y anonimizados
-- El sistema debe soportar consultas OLAP sobre las vistas
-
-**Fuente:** DDD análisis - Analytics incluye "VistaMaterializada" por contexto
-
----
-
-## INFRAESTRUCTURA
-
----
-
-## 11. Service Registry MinTIC [INFRA]
-
-**Bounded Context:** Infraestructura Compartida
-**Componente:** Service Registry
-**Propósito:** Registro minimalista de ubicaciones
-
-### RF-SR-01: Registro de Ubicación Ciudadano → Operador
-
-**Prioridad:** Alta
-**Actores:** MinTIC, Operador
-
-**Descripción:**
-MinTIC debe mantener registro de qué ciudadano está con qué operador.
-
-**Criterios de Aceptación:**
-- El registro debe mapear: email ciudadano → operador actual
-- El registro debe actualizarse en cada registro inicial
-- El registro debe actualizarse en cada portabilidad
-- El registro debe responder consultas en < 100ms (p95)
-- El registro **NO** debe almacenar documentos
-- El registro **NO** debe almacenar metadatos
-- Almacenamiento estimado: 3-5 GB para todo el país
-
-**Fuente:** Caso de estudio página 2 - "A través del centralizador del Min TIC, el sistema de GovCarpeta ubicará el operador al que está afiliado Andrés"
-
----
-
-### RF-SR-02: Registro de Ubicación Entidad → Operador
-
-**Prioridad:** Alta
-**Actores:** MinTIC, Operador
-
-**Descripción:**
-MinTIC debe mantener registro de qué entidad está con qué operador.
-
-**Criterios de Aceptación:**
-- El registro debe mapear: identificador entidad → operador actual
-- El registro debe permitir consultas por NIT, nombre, tipo
-- El registro debe indicar si la entidad NO tiene operador
-
-**Fuente:** Caso de estudio página 2 - verificar ubicación de entidades
-
----
-
-### RF-SR-03: Minimización de Transacciones al Centralizador
-
-**Prioridad:** Alta
-**Actores:** Operador, MinTIC
-
-**Descripción:**
-Los operadores deben minimizar consultas al centralizador.
-
-**Criterios de Aceptación:**
-- Los operadores deben implementar caché de ubicaciones
-- El caché debe tener TTL configurable (ej: 24 horas)
-- Los operadores deben usar caché local antes de consultar centralizador
-- Solo consultar centralizador si caché expiró o no existe entrada
-- Los operadores deben implementar invalidación de caché en portabilidad
-
-**Fuente:** Caso de estudio página 4 - "el centralizador del Ministerio debe manejar la mínima cantidad de transacciones"
-
----
-
-### RF-SR-04: Minimización de Datos Transferidos
-
-**Prioridad:** Alta
-**Actores:** Operador, MinTIC
-
-**Descripción:**
-Los operadores deben minimizar la cantidad de datos enviados al centralizador.
-
-**Criterios de Aceptación:**
-- Solo enviar identificador ciudadano/entidad en consultas
-- Solo recibir identificador operador en respuestas
-- NO enviar documentos al centralizador
-- NO enviar metadatos al centralizador
-- Usar protocolos eficientes (gRPC, Protocol Buffers)
-
-**Fuente:** Caso de estudio página 4 - "minimicen la cantidad de datos que tengan que transferirse entre los operadores y el centralizador"
-
----
-
-## Requisitos No Funcionales Derivados
-
-### RNF-01: Escalabilidad
-
-**Fuente:** Caso de estudio página 3
-
-**Criterios:**
-- El sistema debe soportar ~50 millones de ciudadanos
-- El sistema debe soportar crecimiento progresivo de documentos
-- Volumen estimado: 5 millones de transferencias/día
-- Concurrencia: 100K usuarios simultáneos
-
----
-
-### RNF-02: Disponibilidad
-
-**Fuente:** Caso de estudio página 3
-
-**Criterios:**
-- **Core Domain:** 99.95% uptime
-- **Supporting Domain:** 99.9% uptime
-- **Generic Subdomain:** 99.5% uptime
-- RTO (Recovery Time Objective): < 1 hora
-- RPO (Recovery Point Objective): < 15 minutos
-
----
-
-### RNF-03: Rendimiento
-
-**Fuente:** Caso de estudio página 3
-
-**Criterios:**
-- **NO es tiempo real**
-- API response time: < 200ms (p95)
-- Transferencia documentos: < 5s para docs < 10MB
-- Consulta Registry MinTIC: < 100ms (p95)
-- Latencia "tan baja como sea posible" sin sacrificar otros atributos
-
----
-
-### RNF-04: Seguridad
-
-**Fuente:** Caso de estudio página 3
-
-**Criterios:**
-- Autenticación MFA obligatoria
-- Encriptación en tránsito (TLS 1.3)
-- Encriptación en reposo (AES-256)
-- Firma digital con validez legal
-- Auditoría completa de accesos (5 años)
-- Confidencialidad garantizada
-- Control de acceso granular
-
----
-
-### RNF-05: Usabilidad
-
-**Fuente:** Caso de estudio página 4
-
-**Criterios:**
-- Interfaz simple para población con baja apropiación tecnológica
-- Máxima prioridad en diseño de UX
-- Soporte multi-dispositivo (web, móvil)
-- Accesibilidad WCAG 2.1 nivel AA
-- Multi-idioma (Español, lenguas indígenas principales)
-
----
-
-### RNF-06: Interoperabilidad
-
-**Fuente:** Caso de estudio página 4
-
-**Criterios:**
-- Sin restricciones tecnológicas para operadores
-- APIs estándar REST/gRPC
-- Esquemas de metadatos estandarizados (JSON Schema)
-- Event schemas estandarizados
-- Almacenamiento cloud permitido (incluso fuera del país)
-
----
-
-## Matriz de Trazabilidad
-
-| Bounded Context | Requisitos Funcionales | Prioridad | Fuente Caso Estudio |
-|-----------------|------------------------|-----------|---------------------|
-| Carpeta Personal | RF-CP-01 a RF-CP-08 | Alta | Páginas 1-2 |
-| Carpeta Institucional | RF-CI-01 a RF-CI-05 | Alta | Página 2 |
-| Transferencia Documentos | RF-TD-01 a RF-TD-04 | Alta | Página 2 |
-| Identidad y Registro | RF-IR-01 a RF-IR-04 | Alta | Página 1 |
-| Gestión Portabilidad | RF-PO-01 a RF-PO-05 | Alta | Páginas 1, 3 |
-| Autenticación y Autorización | RF-AA-01 a RF-AA-04 | Alta | Página 3 |
-| Firma y Certificación | RF-FC-01 a RF-FC-03 | Alta | Página 2 |
-| Notificaciones | RF-NO-01 a RF-NO-03 | Alta/Media | Páginas 2-3 |
-| Servicios Premium | RF-PR-01 a RF-PR-02 | Media/Baja | Páginas 1, 3 |
-| Analytics | RF-AN-01 a RF-AN-02 | Media | Página 3 |
-| Service Registry | RF-SR-01 a RF-SR-04 | Alta | Páginas 2, 4 |
-
----
-
-## Resumen
-
-**Total de Requisitos Funcionales:** 49
-**Requisitos No Funcionales:** 6
-
-**Distribución por Dominio:**
-- **Core Domain:** 28 requisitos (57%)
-- **Supporting Domain:** 7 requisitos (14%)
-- **Generic Subdomain:** 10 requisitos (20%)
-- **Infraestructura:** 4 requisitos (8%)
-
-**Distribución por Prioridad:**
-- **Alta:** 39 requisitos (80%)
-- **Media:** 8 requisitos (16%)
-- **Baja:** 2 requisitos (4%)
-
 # Requisitos no Funcionales (vs QoS)
+
+**Proyecto:** Sistema Carpeta Ciudadana
+**Versión:** 1.0
+**Fecha:** 13 de Octubre, 2025
+**Fuente:** Caso de estudio + Análisis DDD
+
+## Introducción
+Este documento define los Requisitos No Funcionales (RNF) o atributos de Calidad de Servicio (QoS) que el sistema debe cumplir para operar como un proveedor certificado del gobierno, garantizando el cumplimiento normativo y la estabilidad a escala nacional.
+
+## Principio de Calidad
+>Los RNF deben ser cuantificables, verificables y no negociables para los dominios Core y Supporting.
+
+## Clasificación de Atributos (QoS)
+Los RNF se organizan en categorías clave para Arquitecturas Avanzadas:
+
+- Disponibilidad/Resiliencia
+- Escalabilidad/Rendimiento
+- Seguridad/Confidencialidad
+- Mantenibilidad/Eficiencia
+
+## Tabla de Contenidos
+1. Disponibilidad y Resiliencia
+2. Escalabilidad
+3. Rendimiento y Latencia
+4. Seguridad
+5. Mantenibilidad
+6. Usabilidad y Accesibilidad
+7. Eficiencia (Arquitectónica)
+8. Interoperabilidad
+
+## 1. Disponibilidad y Resiliencia *
+
+__Propósito:__ Garantizar el acceso 24/7 a documentos críticos e inmutabilidad de datos.
+
+|  ID  |	Métrica |	Criterio de Aceptación (QoS) |	Prioridad |
+|----------|----------|----------|----------|
+| RNF-01 |	Disponibilidad (Uptime) |	99.99% para el Core Domain (Carpeta Personal, Transferencia, Identidad). |	Crítica |
+| RNF-02 |	Tiempo de Recuperación (RTO) |	El tiempo máximo para restaurar el servicio después de una caída total debe ser menor a 60 minutos. |	Alta |
+| RNF-03 |	Pérdida de Datos (RPO) |	La pérdida máxima de datos aceptada (transacciones) debe ser menor a 5 minutos. |	Crítica |
+| RNF-04 |	Tolerancia a Fallos |	El sistema debe ser resiliente al fallo de una región completa (o un centro de datos principal) sin interrupción del servicio. |	Alta |
+| RNF-05 |	Respaldo de Documentos |	Se debe realizar copia de seguridad diaria de todos los documentos y metadatos, con retención mínima de 5 años. |	Alta |
+
+## 2. Escalabilidad *
+
+__Propósito:__ Soportar la demanda masiva de la ciudadanía.
+
+| ID | Métrica | Criterio de Aceptación (QoS)  |	Prioridad |
+|----------|----------|----------|----------|
+| RNF-06 |	Volumen de Usuarios |	El sistema debe diseñarse para manejar el registro y almacenamiento de datos de 55 millones de ciudadanos (100% de la población objetivo) a largo plazo. |	Alta |
+| RNF-07 |	Usuarios Concurrentes | El sistema debe soportar picos de 660.000 usuarios concurrentes activos (basado en el 1% de la población total más un margen de diseño del 20%). |	Alta |
+| RNF-08 |	Volumen de Transferencias |	Capacidad para gestionar picos de 5 millones de transferencias de documentos al día (un promedio de ≈1.25 transacciones por usuario activo diario). |	Alta |
+| RNF-09 |	Escalado Horizontal |	Todos los componentes del Core Domain deben ser escalables horizontalmente (añadiendo nodos sin límite teórico). |	Alta |
+| RNF-10 |	Almacenamiento |	La infraestructura debe proveer almacenamiento ilimitado (limitless storage) para documentos certificados. |	Crítica |
+
+## 3. Rendimiento y Latencia
+
+__Propósito:__ Asegurar que los procesos de Seguridad Crítica (cifrado, validación de firmas, MFA) tengan tiempo suficiente para ejecutarse, aceptando una mayor latencia.
+
+| ID | Métrica | Criterio de Aceptación (QoS)  |	Prioridad |
+|----------|----------|----------|----------|
+| RNF-11 |	API Crítica (p95) |	El 95% de las respuestas de las APIs del Core Domain (Visualización, Autorización, que requieren verificación de firma/MFA) deben ser menores a 600 ms. |	Alta |
+| RNF-12 |	Consulta Centralizador (p95) |	El 95% de las consultas al Service Registry del MinTIC deben ser menores a 150 ms. |	Alta |
+| RNF-13 |	Tiempo de Transferencia |	La transferencia P2P de documentos debe ser menor a 8 segundos para archivos de hasta 10MB. |	Alta |
+| RNF-14 |	Transacciones por Segundo |	El sistema debe ser capaz de procesar 2.000 transacciones por segundo (TPS) en la capa de persistencia de metadatos. |	Media |
+
+## 4. Seguridad *
+
+__Propósito:__ Reforzar los aspectos de confidencialidad, autorización compleja y mecanismo de autenticación sólido elevándolos a estándares de "No Negociable" y endureciendo las métricas.
+
+| ID | Métrica | Criterio de Aceptación (QoS)  |	Prioridad |
+|----------|----------|----------|----------|
+| RNF-15 |	Cifrado en Reposo |	Todos los documentos y metadatos deben ser cifrados en reposo usando AES-256 o superior. |	Crítica |
+| RNF-16 |	Cifrado en Tránsito |	Toda la comunicación externa e interna debe usar TLS 1.3 o superior. |	Crítica |
+| RNF-17 |	Autenticación |	La autenticación del ciudadano debe ser Multi-Factor Obligatoria (MFA) usando al menos un factor biométrico o certificado digital, con sesiones limitadas a 15 minutos de inactividad. |	No Negociable |
+| RNF-18 |	Auditoría (Inmutabilidad) |	El historial de accesos y el log de auditoría de seguridad deben ser inmutables y conservarse por mínimo 5 años. |	Crítica |
+| RNF-19 |	Cumplimiento Legal |	El sistema debe ser certificado bajo la norma ISO 27001, cumplir con Habeas Data y someterse a pruebas de penetración externas trimestrales. |	No Negociable |
+| RNF-20 |	Autorización (Granular) |	El control de acceso debe ser granular a nivel de documento y basarse en el consentimiento explícito. La revocación de permisos debe ser inmediata. |	Crítica |
+
+## 5. Mantenibilidad
+
+__Propósito:__ Facilitar la evolución y el soporte de la plataforma a largo plazo.
+
+| ID | Métrica | Criterio de Aceptación (QoS)  |	Prioridad |
+|----------|----------|----------|----------|
+| RNF-21 |	Tiempo Medio de Reparación (MTTR) |	El tiempo promedio para desplegar una corrección de un error crítico (bug) en producción debe ser menor a 4 horas. |	Alta |
+| RNF-22 |	Cobertura de Pruebas |	El código del Core Domain debe tener una cobertura de pruebas unitarias superior al 85%. |	Media |
+| RNF-23 |	Modificabilidad |	La adición de un nuevo tipo de documento debe requerir la modificación de menos de 3 componentes principales. |	Media |
+| RNF-24 |	Documentación |	La documentación arquitectónica (ADR, C4 Model) debe mantenerse sincronizada al 100% con la implementación. |	Media |
+
+## 6. Usabilidad y Accesibilidad
+
+__Propósito:__ Democratizar el acceso a los servicios digitales.
+
+| ID | Métrica | Criterio de Aceptación (QoS)  |	Prioridad |
+|----------|----------|----------|----------|
+| RNF-25 |	Adopción (Tasa de Éxito) |	El 90% de los usuarios que inicien un flujo principal (ej. compartir documento) deben completarlo sin contactar soporte. |	Alta |
+| RNF-26 |	Tiempo de Tarea |	El tiempo promedio para completar la tarea principal (Autorización de Envío) debe ser menor a 30 segundos. |	Alta |
+| RNF-27 |	Accesibilidad |	Las interfaz gráfica debe cumplir con las Pautas de Accesibilidad para el Contenido Web WCAG 2.1 Nivel AA. |	Media |
+
+## 7. Eficiencia (Arquitectónica)
+
+__Propósito:__ Cumplir con la restricción de diseño del Centralizador MinTIC.
+
+| ID | Métrica | Criterio de Aceptación (QoS)  |	Prioridad |
+|----------|----------|----------|----------|
+| RNF-28 |	Ratio de Consultas |	El 95% de las consultas de ubicación deben ser resueltas por el caché local del operador (solo el 5% o menos debe ir al Centralizador MinTIC). |	Alta |
+| RNF-29 |	Volumen de Datos a MinTIC |	La transferencia de datos hacia y desde el Centralizador MinTIC (Registry) debe limitarse a metadatos de ubicación/identificación (máximo 1KB por transacción). |	Crítica |
+| RNF-30 |	Transferencia de Documentos |	El 0% del contenido de documentos o metadatos completos debe pasar por la infraestructura del Centralizador MinTIC. |	Crítica |
+
+## 8. Interoperabilidad
+
+__Propósito:__ Asegurar la comunicación fluida y la compatibilidad de datos entre múltiples operadores.
+
+| ID | Métrica | Criterio de Aceptación (QoS)  |	Prioridad |
+|----------|----------|----------|----------|
+| RNF-31 |	Estándares de Comunicación |	Las APIs de comunicación entre operadores deben usar protocolos estandarizados (RESTful con JSON o gRPC con Protocol Buffers). |	Alta |
+| RNF-32 |	Estandarización de Datos |	Los esquemas de metadatos (Clasificación, Identificación) y los formatos de eventos deben estar estandarizados bajo un esquema común (JSON Schema o Avro). |	Alta |
+| RNF-33 |	Migración (Portabilidad) |	El proceso de migración de datos de un ciudadano entre dos operadores debe tener una tasa de éxito del 99.9% en la transferencia de documentos y metadatos. |	Alta |
 
 # Diagrama de Contexto
 El diagrama de contexto muestra el sistema Carpeta Ciudadana y cómo interactúa con usuarios y sistemas externos.
