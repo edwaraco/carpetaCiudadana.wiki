@@ -8,14 +8,6 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 4. **Autenticar/Firmar Documentos** - Autenticación usando `/apis/authenticateDocument` de MinTIC
 5. **Transferencia de Operador** - Portabilidad usando APIs de MinTIC (`/apis/getOperators`, `/apis/registerTransferEndPoint`)
 
-## Tabla de Contenidos
-
-1. [Crear Ciudadano](#1-crear-ciudadano)
-2. [Autenticación de Usuarios](#2-autenticación-de-usuarios)
-3. [Subir Documentos](#3-subir-documentos)
-4. [Autenticar/Firmar Documentos](#4-autenticarfirmar-documentos)
-5. [Transferencia de Operador](#5-transferencia-de-operador)
-
 ## 1. Crear Ciudadano
 
 **Bounded Context:** Identidad y Registro  
@@ -418,11 +410,9 @@ FR-TO-05: Registro de Operador
 
 # Requisitos no Funcionales (vs QoS)
 
-## Introducción
 Este documento define los Requisitos No Funcionales (RNF) o atributos de Calidad de Servicio (QoS) que el sistema debe cumplir para operar como un proveedor certificado del gobierno, garantizando el cumplimiento normativo y la estabilidad a escala nacional.
 
-## Principio de Calidad
->Los RNF deben ser cuantificables, verificables y no negociables para los dominios Core y Supporting.
+- **Principio de Calidad**: Los RNF deben ser cuantificables, verificables y no negociables para los dominios Core y Supporting.
 
 ## Clasificación de Atributos (QoS)
 Los RNF se organizan en categorías clave para Arquitecturas Avanzadas:
@@ -431,16 +421,6 @@ Los RNF se organizan en categorías clave para Arquitecturas Avanzadas:
 - Escalabilidad/Rendimiento
 - Seguridad/Confidencialidad
 - Mantenibilidad/Eficiencia
-
-## Tabla de Contenidos
-1. Disponibilidad y Resiliencia
-2. Escalabilidad
-3. Rendimiento y Latencia
-4. Seguridad
-5. Mantenibilidad
-6. Usabilidad y Accesibilidad
-7. Eficiencia (Arquitectónica)
-8. Interoperabilidad
 
 ## 1. Disponibilidad y Resiliencia (prioridad)
 
