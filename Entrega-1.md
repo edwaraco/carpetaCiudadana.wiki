@@ -1,9 +1,5 @@
 # Requisitos Funcionales
 
-### Principio Fundamental
-
-> "El ciudadano no debe ser el mensajero del estado"
-
 ### Casos de Uso Principales
 
 Este documento se enfoca en los siguientes casos de uso críticos:
@@ -143,26 +139,6 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 
 ---
 
-### FR-AU-02: Autenticación de Funcionarios Institucionales ****
-
-**Como** funcionario de entidad institucional  
-**Quiero** autenticarme con credenciales institucionales  
-**Para** acceder a la carpeta institucional
-
-**Criterios de Aceptación:**
-
-- ✅ El sistema debe implementar autenticación básica con usuario y contraseña
-- ✅ El sistema debe validar que el funcionario esté autorizado por la entidad
-- ✅ El sistema debe generar tokens JWT con expiración
-- ✅ El sistema debe mantener trazabilidad de qué funcionario realizó cada acción
-- ✅ El sistema debe soportar roles diferenciados (consulta, solicitud, emisión)
-- ✅ El sistema debe permitir gestión de permisos por rol
-- ✅ El sistema debe mantener auditoría de cambios de permisos
-
-**Fuente:** DDD análisis - Carpeta Institucional requiere gestión de múltiples funcionarios
-
----
-
 ### FR-AU-03: Control de Acceso Granular
 
 **Como** sistema  
@@ -241,27 +217,6 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 - Información de participación en sociedades
 
 **Fuente:** Caso de estudio página 3 - "se espera que todos los documentos certificados puedan mantenerse sin importar su tamaño"
-
----
-
-### FR-SD-02: Almacenamiento de Documentos Temporales ****
-
-**Como** ciudadano  
-**Quiero** almacenar documentos temporales (no certificados)  
-**Para** tener un espacio limitado para documentos personales
-
-**Criterios de Aceptación:**
-
-- ✅ El sistema debe establecer un límite de documentos temporales por usuario (máximo 100 documentos)
-- ✅ El sistema debe establecer un límite de espacio (máximo 500 MB para documentos temporales)
-- ✅ El sistema debe distinguir claramente entre documentos certificados y temporales
-- ✅ El sistema debe permitir al ciudadano subir documentos sin firma digital
-- ✅ El sistema debe informar al usuario sobre su cuota disponible en tiempo real
-- ✅ El sistema debe permitir eliminar documentos temporales
-- ✅ Los documentos temporales deben marcarse como estado TEMPORAL
-- ✅ El sistema debe notificar cuando se alcance el 80% y 100% del límite
-
-**Fuente:** Caso de estudio página 3 - "La cantidad de documentos no certificados estará limitada por usuario"
 
 ---
 
@@ -424,41 +379,15 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 
 ---
 
-### FR-TO-03: Envío a Ciudadanos sin Operador ***
-
-**Como** operador  
-**Quiero** enviar documentos a ciudadanos que no tienen operador  
-**Para** garantizar entrega universal
-
-**Criterios de Aceptación:**
-
-- ✅ El sistema debe consultar MinTIC para determinar si el ciudadano tiene operador
-- ✅ **Si el ciudadano NO tiene operador:** enviar documentos por correo electrónico tradicional
-- ✅ **Si el ciudadano SÍ tiene operador:** transferencia P2P directa
-- ✅ Los documentos enviados por email deben mantener firma digital
-- ✅ El sistema debe enviar metadatos en formato legible
-- ✅ El sistema debe generar comprobante de envío
-- ✅ El sistema debe usar plantillas de email profesionales
-- ✅ El sistema debe permitir configuración de remitente por operador
-
-**Flujo de decisión:**
-
-1. Operador quiere enviar documento a ciudadano
-2. Consulta MinTIC: "¿Ciudadano X tiene operador?"
-3. **Si SÍ:** Transferencia P2P directa
-4. **Si NO:** Envío por email tradicional
-
-**Fuente:** Caso de estudio página 2 - "de lo contrario, le llegarán por correo electrónico"
-
----
-
-### FR-TO-04: Proceso de Transferencia de Ciudadano
+### FR-TO-04: Proceso Completo de Transferencia de Ciudadano
 
 **Como** operador origen  
-**Quiero** transferir un ciudadano a otro operador  
-**Para** completar la portabilidad
+**Quiero** transferir un ciudadano a otro operador manteniendo integridad de datos  
+**Para** completar la portabilidad sin pérdida de información
 
 **Criterios de Aceptación:**
+
+**Transferencia de Datos:**
 
 - ✅ El sistema debe desregistrar al ciudadano usando `/apis/unregisterCitizen`
 - ✅ El sistema debe transferir datos directamente al operador destino usando su `transferAPIURL`
@@ -467,13 +396,25 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 - ✅ El sistema debe exportar TODOS los metadatos
 - ✅ El sistema debe validar integridad de todos los documentos transferidos
 
+**Gestión de Documentos en Tránsito:**
+
+- ✅ Los documentos enviados durante portabilidad deben encolarse
+- ✅ Una vez completada la portabilidad, documentos deben entregarse al nuevo operador
+- ✅ NO debe haber pérdida de documentos durante la transición
+- ✅ El sistema debe notificar al ciudadano si hay documentos pendientes de entrega
+- ✅ El sistema debe mantener cola temporal durante portabilidad
+- ✅ El sistema debe validar entrega de documentos pendientes
+
 **Flujo de transferencia:**
 
-1. Desregistrar ciudadano del operador origen
-2. Transferir datos P2P al operador destino
-3. Registrar ciudadano en operador destino
+1. **Preparación:** Encolar documentos que lleguen durante el proceso
+2. **Desregistro:** Desregistrar ciudadano del operador origen usando `/apis/unregisterCitizen`
+3. **Transferencia:** Transferir datos P2P al operador destino usando su `transferAPIURL`
+4. **Registro:** Registrar ciudadano en operador destino usando `/apis/registerCitizen`
+5. **Entrega:** Entregar documentos en cola al nuevo operador
+6. **Validación:** Confirmar integridad de todos los datos transferidos
 
-**Fuente:** Swagger MinTIC - combinación de endpoints de registro/desregistro
+**Fuente:** Swagger MinTIC - combinación de endpoints de registro/desregistro + DDD análisis - "Impacto de portabilidad en documentos en tránsito"
 
 ---
 
@@ -506,25 +447,6 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 ```
 
 **Fuente:** Swagger MinTIC - `/apis/registerOperator`
-
----
-
-### FR-TO-06: Gestión de Documentos en Tránsito ****
-
-**Como** operador origen  
-**Quiero** manejar documentos que llegan durante la portabilidad  
-**Para** evitar pérdida de información
-
-**Criterios de Aceptación:**
-
-- ✅ Los documentos enviados durante portabilidad deben encolarse
-- ✅ Una vez completada la portabilidad, documentos deben entregarse al nuevo operador
-- ✅ NO debe haber pérdida de documentos durante la transición
-- ✅ El sistema debe notificar al ciudadano si hay documentos pendientes de entrega
-- ✅ El sistema debe mantener cola temporal durante portabilidad
-- ✅ El sistema debe validar entrega de documentos pendientes
-
-**Fuente:** DDD análisis - "Impacto de portabilidad en documentos en tránsito"
 
 # Requisitos no Funcionales (vs QoS)
 
