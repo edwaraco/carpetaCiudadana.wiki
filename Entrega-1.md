@@ -25,6 +25,11 @@ Este proyecto es desarrollado con **fines exclusivamente educativos** como parte
 - Sebastian Restrepo Ortiz
 - Esteban Vergara Giraldo
 
+## Repositorio
+
+- https://github.com/edwaraco/carpetaCiudadana
+- Draft Docs: https://github.com/edwaraco/carpetaCiudadana/tree/main/docs
+
 # Requisitos Funcionales
 
 Este documento se enfoca en los siguientes casos de uso críticos:
