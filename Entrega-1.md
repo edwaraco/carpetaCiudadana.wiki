@@ -1,7 +1,5 @@
 # Requisitos Funcionales
 
-### Casos de Uso Principales
-
 Este documento se enfoca en los siguientes casos de uso críticos:
 
 1. **Crear Ciudadano** - Registro inicial usando APIs de MinTIC (`/apis/registerCitizen`, `/apis/validateCitizen`)
@@ -9,8 +7,6 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 3. **Subir Documentos** - Almacenamiento de documentos certificados y temporales
 4. **Autenticar/Firmar Documentos** - Autenticación usando `/apis/authenticateDocument` de MinTIC
 5. **Transferencia de Operador** - Portabilidad usando APIs de MinTIC (`/apis/getOperators`, `/apis/registerTransferEndPoint`)
-
----
 
 ## Tabla de Contenidos
 
@@ -20,15 +16,13 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 4. [Autenticar/Firmar Documentos](#4-autenticarfirmar-documentos)
 5. [Transferencia de Operador](#5-transferencia-de-operador)
 
----
-
 ## 1. Crear Ciudadano
 
 **Bounded Context:** Identidad y Registro  
 **Aggregate Root:** RegistroCiudadano  
 **Propósito:** Gestionar el registro inicial y creación de carpeta personal
 
-### FR-CU-01: Registro Inicial de Ciudadano
+FR-CU-01: Registro Inicial de Ciudadano
 
 **Como** ciudadano colombiano  
 **Quiero** registrarme en el sistema  
@@ -63,9 +57,7 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 
 **Fuente:** Swagger MinTIC - `/apis/registerCitizen`
 
----
-
-### FR-CU-02: Validación de Ciudadano Existente
+FR-CU-02: Validación de Ciudadano Existente
 
 **Como** operador  
 **Quiero** validar si un ciudadano ya está registrado en el sistema  
@@ -81,9 +73,7 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 
 **Fuente:** Swagger MinTIC - `/apis/validateCitizen/{id}`
 
----
-
-### FR-CU-03: Desregistro de Ciudadano
+FR-CU-03: Desregistro de Ciudadano
 
 **Como** operador  
 **Quiero** desregistrar un ciudadano de mi operador  
@@ -112,15 +102,13 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 
 **Fuente:** Swagger MinTIC - `/apis/unregisterCitizen`
 
----
-
 ## 2. Autenticación de Usuarios
 
 **Bounded Context:** Autenticación y Autorización  
 **Aggregate Root:** SesionUsuario  
 **Propósito:** Proteger acceso seguro al sistema
 
-### FR-AU-01: Autenticación de Ciudadanos
+FR-AU-01: Autenticación de Ciudadanos
 
 **Como** ciudadano  
 **Quiero** autenticarme de forma segura  
@@ -137,9 +125,7 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 
 **Fuente:** Caso de estudio página 3 - "debe haber un mecanismo sólido de autenticación"
 
----
-
-### FR-AU-03: Control de Acceso Granular
+FR-AU-03: Control de Acceso Granular
 
 **Como** sistema  
 **Quiero** implementar control de acceso complejo  
@@ -157,9 +143,7 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 
 **Fuente:** Caso de estudio página 3 - "debe haber complejos sistemas de autorización para evitar que las personas no autorizadas vean o modifiquen los documentos"
 
----
-
-### FR-AU-04: Auditoría de Seguridad
+FR-AU-04: Auditoría de Seguridad
 
 **Como** operador  
 **Quiero** mantener logs de auditoría de todas las operaciones de seguridad  
@@ -177,15 +161,13 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 
 **Fuente:** Caso de estudio - implícito por requisitos de seguridad
 
----
-
 ## 3. Subir Documentos
 
 **Bounded Context:** Carpeta Personal  
 **Aggregate Root:** CarpetaCiudadano  
 **Propósito:** Gestionar almacenamiento de documentos certificados y temporales
 
-### FR-SD-01: Almacenamiento de Documentos Certificados
+FR-SD-01: Almacenamiento de Documentos Certificados
 
 **Como** ciudadano  
 **Quiero** almacenar documentos certificados (firmados digitalmente)  
@@ -218,9 +200,7 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 
 **Fuente:** Caso de estudio página 3 - "se espera que todos los documentos certificados puedan mantenerse sin importar su tamaño"
 
----
-
-### FR-SD-03: Recepción de Documentos por Ciudadano
+FR-SD-03: Recepción de Documentos por Ciudadano
 
 **Como** ciudadano  
 **Quiero** recibir documentos en mi carpeta o por email  
@@ -249,9 +229,7 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 
 **Fuente:** Caso de estudio página 2 - "de lo contrario, le llegarán por correo electrónico"
 
----
-
-### FR-SD-04: Visualización y Descarga de Documentos
+FR-SD-04: Visualización y Descarga de Documentos
 
 **Como** ciudadano  
 **Quiero** visualizar y descargar mis documentos  
@@ -269,15 +247,13 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 
 **Fuente:** Caso de estudio página 2 - "Andrés podrá descargarlos para imprimirlos, o dejarlos allí para su archivo a perpetuidad"
 
----
-
 ## 4. Autenticar/Firmar Documentos
 
 **Bounded Context:** Firma y Certificación  
 **Aggregate Root:** DocumentoCertificado  
 **Propósito:** Garantizar autenticidad legal de documentos
 
-### FR-AF-01: Autenticación de Documentos
+FR-AF-01: Autenticación de Documentos
 
 **Como** entidad institucional  
 **Quiero** autenticar documentos usando el servicio de MinTIC  
@@ -307,15 +283,13 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 
 **Fuente:** Swagger MinTIC - `/apis/authenticateDocument`
 
----
-
 ## 5. Transferencia de Operador
 
 **Bounded Context:** Gestión de Portabilidad  
 **Aggregate Root:** ProcesoPortabilidad  
 **Propósito:** Gestionar cambio de operador manteniendo identidad permanente
 
-### FR-TO-01: Consulta de Operadores Disponibles
+FR-TO-01: Consulta de Operadores Disponibles
 
 **Como** operador  
 **Quiero** consultar la lista de operadores disponibles  
@@ -346,9 +320,7 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 
 **Fuente:** Swagger MinTIC - `/apis/getOperators`
 
----
-
-### FR-TO-02: Registro de Endpoints de Transferencia
+FR-TO-02: Registro de Endpoints de Transferencia
 
 **Como** operador  
 **Quiero** registrar mis endpoints para recibir transferencias  
@@ -377,9 +349,7 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 
 **Fuente:** Swagger MinTIC - `/apis/registerTransferEndPoint`
 
----
-
-### FR-TO-04: Proceso Completo de Transferencia de Ciudadano
+FR-TO-04: Proceso Completo de Transferencia de Ciudadano
 
 **Como** operador origen  
 **Quiero** transferir un ciudadano a otro operador manteniendo integridad de datos  
@@ -416,9 +386,7 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 
 **Fuente:** Swagger MinTIC - combinación de endpoints de registro/desregistro + DDD análisis - "Impacto de portabilidad en documentos en tránsito"
 
----
-
-### FR-TO-05: Registro de Operador
+FR-TO-05: Registro de Operador
 
 **Como** operador  
 **Quiero** registrarme en el sistema MinTIC  
@@ -628,9 +596,9 @@ flowchart LR
     class mintic,otro_operador,email,cloud_service,gov_authorization externalStyle
 ```
 
-### Descripción del Contexto
+Descripción del Contexto
 
-#### Líneas de Separación (Boundaries)
+#Líneas de Separación (Boundaries)
 
 El diagrama utiliza dos líneas conceptuales para organizar los elementos según las mejores prácticas de C4:
 
@@ -644,15 +612,15 @@ El diagrama utiliza dos líneas conceptuales para organizar los elementos según
    - Define los puntos de integración e interoperabilidad
    - Todo lo que cruza esta línea representa una integración sistema-a-sistema
 
-#### Actores Principales (Izquierda - Automation Boundary)
+#Actores Principales (Izquierda - Automation Boundary)
 
 - **Ciudadano**: Usuario final que almacena documentos personales (cédula, diplomas, certificados) y los comparte con entidades cuando lo necesita. Interactúa mediante aplicaciones web/móvil con autenticación multifactor.
 
-#### Sistema Principal (Centro)
+#Sistema Principal (Centro)
 
 **Sistema Operador Carpeta Ciudadana**: Plataforma de gestión documental que implementa los requisitos de interoperabilidad definidos por MinTIC. Almacena documentos certificados a perpetuidad sin límite de tamaño, gestiona transferencias P2P directas entre operadores (sin pasar por MinTIC), y permite portabilidad entre operadores en máximo 72 horas.
 
-#### Sistemas Externos (Derecha - Integration Boundary)
+#Sistemas Externos (Derecha - Integration Boundary)
 
 **1. Gobierno de Colombia**
    - **Centralizador MinTIC**: Registro minimalista que solo mantiene mapeo email → operador actual. NO almacena documentos, NO rutea información. Valida que el ciudadano no esté asociado con otro operador durante el registro. Almacenamiento estimado: 3-5 GB para todo el país (~50M ciudadanos). Responde consultas en <100ms (p95).
@@ -664,7 +632,7 @@ El diagrama utiliza dos líneas conceptuales para organizar los elementos según
    - **Servicio de Email**: Proveedor SMTP/TLS para notificaciones a ciudadanos y entidades. También se usa para enviar documentos a entidades que no tienen operador (fallback cuando MinTIC responde "entidad sin operador").
    - **Servicios de Nube**: Usado para la persistencia de la información, por ejemplo, donde se guardan los documentos que son subidos por el usuario.
 
-#### Flujos Clave de Información
+#Flujos Clave de Información
 
 **Transferencia de Documentos:**
 1. Operador A consulta a MinTIC: "¿Dónde está ciudadano X?" → MinTIC: "Operador B"
@@ -686,7 +654,7 @@ El avance del segundo diagrama C4 puede encontrarse aquí: https://github.com/ed
 
 Primero identifiquemos el **vocabulario del dominio** que utilizan los expertos del negocio (gobierno, ciudadanos, entidades) basándonos SOLO en el documento.
 
-### Términos Clave del Dominio
+Términos Clave del Dominio
 
 | Término | Definición del Dominio | Sinónimos Evitar |
 |---------|------------------------|------------------|
@@ -713,7 +681,7 @@ Primero identifiquemos el **vocabulario del dominio** que utilizan los expertos 
 | **Registraduría** | Entidad del estado que valida identidad de ciudadanos | - |
 | **Trámite** | Proceso administrativo para el cual se solicitan/envían documentos | "Proceso", "Gestión" |
 
-### Frases del Lenguaje Ubicuo
+Frases del Lenguaje Ubicuo
 
 Estas son frases que **deberían usarse** en conversaciones con expertos del dominio:
 
