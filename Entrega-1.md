@@ -466,7 +466,7 @@ __Propósito:__ Soportar la demanda masiva de la ciudadanía.
 | RNF-09 |	Escalado Horizontal |	Todos los componentes del Core Domain deben ser escalables horizontalmente (añadiendo nodos sin límite teórico). |	Alta |
 | RNF-10 |	Almacenamiento |	La infraestructura debe proveer almacenamiento ilimitado (limitless storage) para documentos certificados. |	Crítica |
 
-## 3. Rendimiento y Latencia
+## 3. Rendimiento y Latencia (prioridad)
 
 __Propósito:__ Asegurar que los procesos de Seguridad Crítica (cifrado, validación de firmas, MFA) tengan tiempo suficiente para ejecutarse, aceptando una mayor latencia.
 
