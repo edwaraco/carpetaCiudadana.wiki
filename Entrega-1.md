@@ -628,6 +628,56 @@ flowchart LR
     class mintic,otro_operador,email,cloud_service,gov_authorization externalStyle
 ```
 
+### Descripción del Contexto
+
+#### Líneas de Separación (Boundaries)
+
+El diagrama utiliza dos líneas conceptuales para organizar los elementos según las mejores prácticas de C4:
+
+1. **Automation Line** (Línea de Automatización)
+   - Separa los **actores humanos** (izquierda) del **sistema automatizado** (centro)
+   - Define el límite entre interacciones manuales y procesos automatizados
+   - Todo lo que cruza esta línea representa una interacción usuario-sistema
+
+2. **Integration Line** (Línea de Integración)
+   - Separa el **sistema principal** (centro) de **otros sistemas externos** (derecha)
+   - Define los puntos de integración e interoperabilidad
+   - Todo lo que cruza esta línea representa una integración sistema-a-sistema
+
+#### Actores Principales (Izquierda - Automation Boundary)
+
+- **Ciudadano**: Usuario final que almacena documentos personales (cédula, diplomas, certificados) y los comparte con entidades cuando lo necesita. Interactúa mediante aplicaciones web/móvil con autenticación multifactor.
+
+#### Sistema Principal (Centro)
+
+**Sistema Operador Carpeta Ciudadana**: Plataforma de gestión documental que implementa los requisitos de interoperabilidad definidos por MinTIC. Almacena documentos certificados a perpetuidad sin límite de tamaño, gestiona transferencias P2P directas entre operadores (sin pasar por MinTIC), y permite portabilidad entre operadores en máximo 72 horas.
+
+#### Sistemas Externos (Derecha - Integration Boundary)
+
+**1. Gobierno de Colombia**
+   - **Centralizador MinTIC**: Registro minimalista que solo mantiene mapeo email → operador actual. NO almacena documentos, NO rutea información. Valida que el ciudadano no esté asociado con otro operador durante el registro. Almacenamiento estimado: 3-5 GB para todo el país (~50M ciudadanos). Responde consultas en <100ms (p95).
+
+**2. Ecosistema de Operadores Privados**
+   - **Otros Operadores**: Operadores competidores (ej: GovCarpeta, MiCarpeta) que implementan el mismo estándar de interoperabilidad. Gestionan carpetas de otros ciudadanos/entidades. Las transferencias son **P2P directas** (operador A → operador B) sin pasar por MinTIC. Soportan coordinación de portabilidad con migración completa de datos.
+
+**3. Proveedores de Servicios Externos**
+   - **Servicio de Email**: Proveedor SMTP/TLS para notificaciones a ciudadanos y entidades. También se usa para enviar documentos a entidades que no tienen operador (fallback cuando MinTIC responde "entidad sin operador").
+   - **Servicios de Nube**: Usado para la persistencia de la información, por ejemplo, donde se guardan los documentos que son subidos por el usuario.
+
+#### Flujos Clave de Información
+
+**Transferencia de Documentos:**
+1. Operador A consulta a MinTIC: "¿Dónde está ciudadano X?" → MinTIC: "Operador B"
+2. Operador A transfiere documentos **DIRECTAMENTE** a Operador B (sin pasar por MinTIC)
+3. Operador B confirma recepción (ACK) y notifica al ciudadano
+
+**Portabilidad entre Operadores:**
+1. Ciudadano solicita cambio de Operador A → Operador B
+2. Operador A exporta TODOS los documentos + metadatos + historial
+3. Operador B valida integridad, confirma recepción
+4. MinTIC actualiza registro: email → Operador B
+5. Proceso completo en máximo 72 horas
+
 El avance del segundo diagrama C4 puede encontrarse aquí: https://github.com/edwaraco/carpetaCiudadana/blob/main/docs/c4_diagrams.md#c4-level-2-container-diagram
 
 # Extras
