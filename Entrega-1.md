@@ -9,7 +9,7 @@ Esto significa que los ciudadanos no deberían tener que estar llevando físicam
 **Por ejemplo:**
 Imagina que actualmente necesitas llevar tu diploma físico a 5 lugares diferentes. Con Carpeta Ciudadana, subes el diploma una vez y lo compartes electrónicamente con quien necesites, sin moverte de tu casa.
 
-## ⚠️ Propósito Educativo
+## Propósito Educativo
 
 Este proyecto es desarrollado con **fines exclusivamente educativos** como parte del curso **Arquitecturas Avanzadas de Software** de la **Universidad EAFIT**.
 
