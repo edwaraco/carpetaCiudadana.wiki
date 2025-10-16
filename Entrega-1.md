@@ -450,11 +450,6 @@ Este documento se enfoca en los siguientes casos de uso críticos:
 
 # Requisitos no Funcionales (vs QoS)
 
-**Proyecto:** Sistema Carpeta Ciudadana
-**Versión:** 1.0
-**Fecha:** 13 de Octubre, 2025
-**Fuente:** Caso de estudio + Análisis DDD
-
 ## Introducción
 Este documento define los Requisitos No Funcionales (RNF) o atributos de Calidad de Servicio (QoS) que el sistema debe cumplir para operar como un proveedor certificado del gobierno, garantizando el cumplimiento normativo y la estabilidad a escala nacional.
 
