@@ -18,7 +18,7 @@ Este proyecto es desarrollado con **fines exclusivamente educativos** como parte
 **Programa:** Ingeniería de Sistemas / Posgrado
 **Objetivo:** Análisis y diseño arquitectónico de un sistema distribuido a escala nacional
 
-# Integrantes
+## Integrantes
 
 - Edward Alejandro Rayo Cortes
 - Pascual Gomez Londoño
