@@ -13,10 +13,10 @@ Imagina que actualmente necesitas llevar tu diploma físico a 5 lugares diferent
 
 Este proyecto es desarrollado con **fines exclusivamente educativos** como parte del curso **Arquitecturas Avanzadas de Software** de la **Universidad EAFIT**.
 
-**Institución:** Universidad EAFIT
-**Curso:** Arquitecturas Avanzadas de Software
-**Programa:** Ingeniería de Sistemas / Posgrado
-**Objetivo:** Análisis y diseño arquitectónico de un sistema distribuido a escala nacional
+- **Institución:** Universidad EAFIT
+- **Curso:** Arquitecturas Avanzadas de Software
+- **Programa:** Ingeniería de Sistemas / Posgrado
+- **Objetivo:** Análisis y diseño arquitectónico de un sistema distribuido a escala nacional
 
 ## Integrantes
 
