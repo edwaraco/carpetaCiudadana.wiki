@@ -36,9 +36,6 @@ Este proyecto es desarrollado con **fines exclusivamente educativos** como parte
 - Backlog
   - https://github.com/users/edwaraco/projects/2/views/2
 
-- Issues
-  - Ver https://github.com/edwaraco/carpetaCiudadana/issues
-
 ## Diagrama de Componentes (Logicos y Tecnicos) (Ver Definicion abajo)
 
 Diagrama de despligue con las tecnologias, protocolos, formatos de mensajeria a usar por la solución
