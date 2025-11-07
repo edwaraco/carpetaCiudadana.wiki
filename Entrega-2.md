@@ -50,7 +50,10 @@ Tener en cuenta:
 ### Registro de Documentos
 
 **Descripción**
+
 Proceso de subida de documentos en el sistema Carpeta Ciudadana. El ciudadano envía un archivo que se almacena en MinIO, se registran los metadatos en DynamoDB, y se publica un evento para procesamiento posterior.
+
+**Diagrama de Secuencia**
 
 ```mermaid
 sequenceDiagram
@@ -87,6 +90,7 @@ sequenceDiagram
     API-->>-C: 201 Created<br/>{documentoId, titulo, estado: TEMPORAL}
 ```
 **Componentes del sistema**
+
 | Componente | Tecnología | Función |
 |------------|-----------|---------|
 | **carpeta-ciudadana-service** | Java/Spring Boot | API REST para gestión de documentos |
@@ -94,8 +98,6 @@ sequenceDiagram
 | **MinIO** | Object Storage (S3) | Almacena archivos físicos |
 | **RabbitMQ** | Message Broker | Publica eventos para procesamiento asíncrono |
 
-
-**Diagrama de Secuencia**
 
 ### Registrar usuarios
 
