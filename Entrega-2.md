@@ -49,6 +49,54 @@ Tener en cuenta:
 
 ### Registro de Documentos
 
+**Descripción**
+Proceso de subida de documentos en el sistema Carpeta Ciudadana. El ciudadano envía un archivo que se almacena en MinIO, se registran los metadatos en DynamoDB, y se publica un evento para procesamiento posterior.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Ciudadano
+    participant API as carpeta-ciudadana-service
+    participant DB as DynamoDB
+    participant MinIO as MinIO Storage
+    participant MQ as RabbitMQ
+
+    C->>+API: POST /carpetas/{carpetaId}/documentos<br/>(archivo, titulo, tipoDocumento)
+    
+    API->>+DB: Verificar carpeta existe
+    DB-->>-API: Carpeta encontrada
+    
+    API->>API: Generar documentoId (UUID)
+    API->>API: Calcular hash SHA-256
+    
+    API->>+MinIO: Subir archivo<br/>Ruta: {cedula}/{nombreArchivo}
+    MinIO-->>-API: URL almacenamiento
+    
+    API->>+DB: Guardar metadatos documento<br/>(estado: TEMPORAL)
+    DB-->>-API: Documento guardado
+    
+    API->>+DB: Actualizar espacio utilizado carpeta
+    DB-->>-API: Carpeta actualizada
+    
+    API->>+DB: Registrar historial acceso<br/>(tipo: SUBIDA)
+    DB-->>-API: Historial guardado
+    
+    API->>+MQ: Publicar DocumentoSubidoEvent<br/>(exchange: carpeta-ciudadana.exchange)
+    MQ-->>-API: Evento publicado
+    
+    API-->>-C: 201 Created<br/>{documentoId, titulo, estado: TEMPORAL}
+```
+**Componentes del sistema**
+| Componente | Tecnología | Función |
+|------------|-----------|---------|
+| **carpeta-ciudadana-service** | Java/Spring Boot | API REST para gestión de documentos |
+| **DynamoDB** | NoSQL Database | Almacena metadatos y auditoría |
+| **MinIO** | Object Storage (S3) | Almacena archivos físicos |
+| **RabbitMQ** | Message Broker | Publica eventos para procesamiento asíncrono |
+
+
+**Diagrama de Secuencia**
+
 ### Registrar usuarios
 
 ### Autenticar documentos
