@@ -89,6 +89,71 @@ sequenceDiagram
     
     API-->>-C: 201 Created<br/>{documentoId, titulo, estado: TEMPORAL}
 ```
+
+### Escenario 1: Crear Perfil de Ciudadano
+
+```mermaid
+sequenceDiagram
+    actor C as Ciudadano
+    participant AUTH as auth-service
+    participant POSTG as AuthDB
+    participant RABBIT as rabbitmq-service
+    participant NOT as notifications-service
+    participant CRS as ciudadano-registry-service
+    participant CENT as GovCarpeta
+    participant DDB as IdentityDB
+    participant CCS as carpeta-ciudadana-service
+
+    C->>AUTH: 1. Solicita crear perfil<br/>(cédula, datos personales) POST /auth/register
+    AUTH->>RABBIT: 3. Publica evento de notificación de validación de usuario
+    RABBIT->>NOT: 4. Consume evento de notificación
+    NOT->>C: 5. Envía email de validación con token
+    C->>AUTH: 6. Ingresa contraseña POST /auth/set-password
+    AUTH->>CRS: 7. Solicita registro
+    alt Ciudadano existe en otro operador
+        CENT->>CRS: 8a. Sí, registrado con Operador X
+        CRS->>AUTH: 8b. Error: Ya tiene cuenta en Operador X<br/>
+        AUTH->>C: 8c. Usuario no puede ser registrado
+    else Ciudadano SIN operador
+        CENT-->>CRS: 9. No tiene operador
+    CRS->>CCS: 10. Solicita creación de carpeta de ciudadano
+    CCS->>CRS: 11. Crea carpeta y entrega id de la carpeta
+    CRS->>DDB: 12. Almacena usuario
+    CRS->>AUTH: 12. Responde con información del usuario
+    AUTH->>POSTG: 13. Almacena usuario
+    AUTH->>RABBITMQ: 14. Publica evento de notificación de registro exitoso
+    AUTH->>C: 15. Perfil creado exitosamente
+    RABBITMQ->>NOT: 16. Consume evento
+    NOT->>C: 17. Envía correo de registro exitoso
+
+        Note over C: Email es inmutable y permanente
+    end
+```
+
+### Escenario 2: Autenticar Usuario/Operadores
+
+#### 2.1 Autenticación de Ciudadano
+
+```mermaid
+sequenceDiagram
+    actor C as Ciudadano
+    participant AUTH as auth-service
+    participant AUTH_DB as AuthDB
+    participant CRS as ciudadano-registry-service
+    participant DDB as IdentityDB
+
+    C->>AUTH: 1. Ingresa credenciales<br/>(número de documento de identidad, contraseña)
+    AUTH->>AUTH_DB: 2. Valida credenciales<br/>
+    AUTH_DB->>AUTH: 3. Entrega credenciales
+    AUTH->>CRS: 3. Solicita info del usuario<br/>
+    CRS->>DDB: 4. Hace petición del usuario
+    DDB->>CRS: 5. Entrega el usuario
+    CRS->>AUTH: 6. Retorna info del usuario
+    AUTH-->>C: 7. Acceso concedido<br/>Retorna JWT token con info del usuario
+
+    Note over C: Ciudadano autenticado<br/>Todas las peticiones incluyen:<br/>Authorization: Bearer JWT_TOKEN
+```
+
 **Componentes del sistema**
 
 | Componente | Tecnología | Función |
