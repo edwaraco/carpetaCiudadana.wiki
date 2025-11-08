@@ -39,6 +39,9 @@ Backlog:
 
 > Todo se manejó como PRs directamente, en sus decripciones está toda la información pertinente a la funcionalidad que aportaban
 
+Algunas definiciones de las funcionalidades se hicieron directamente en los ADR también, junto a sus respectivos diagramas y flujos.
+- https://github.com/edwaraco/carpetaCiudadana/tree/main/docs/ADR
+
 ## Diagrama de Componentes (Logicos y Tecnicos) (Ver Definicion abajo)
 
 Diagrama de despligue con las tecnologias, protocolos, formatos de mensajeria a usar por la solución
