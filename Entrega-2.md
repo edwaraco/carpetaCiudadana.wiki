@@ -90,7 +90,7 @@ sequenceDiagram
     API-->>-C: 201 Created<br/>{documentoId, titulo, estado: TEMPORAL}
 ```
 
-### Escenario 1: Crear Perfil de Ciudadano
+### Crear Perfil de Ciudadano
 
 ```mermaid
 sequenceDiagram
@@ -130,9 +130,7 @@ sequenceDiagram
     end
 ```
 
-### Escenario 2: Autenticar Usuario/Operadores
-
-#### 2.1 Autenticación de Ciudadano
+### Autenticar Usuario/Operadores
 
 ```mermaid
 sequenceDiagram
