@@ -328,9 +328,174 @@ sequenceDiagram
 Los registros de toma de decisiones de Arquitectura quedaron guardados en https://github.com/edwaraco/carpetaCiudadana/tree/main/docs/ADR, este contiene tanto las asociadas para el despliegue como la selección de patrones de Arquitectura y Tecnologias implementadas.
 
 
-## V1: Implementar para carpeta ciudadana:
 
-- Registro de un ciudadano a la carpeta ciudadana
-- Autenticacion en el operador por parte del Ciudadano (Login)
-- Cargar Documentos en la Carpeta Ciudadana
-- Autenticar Documentos atraves de Gov  Carpeta
+## Implementación Final
+
+### Tecnologías por Componente
+
+---
+
+**Frontend**
+
+| Componente | Tecnología | Puerto | Tipo |
+|------------|-----------|--------|------|
+| citizen-web | React 19 + TypeScript + Vite + Nginx | 80 (8080) | LoadBalancer |
+
+---
+
+**Servicios de Aplicación**
+
+| Servicio | Tecnología | Puerto Interno | NodePort | Tipo |
+|----------|-----------|----------------|----------|------|
+| auth-service | Go 1.23 + Echo Framework | 8080 | 30080 | ClusterIP + NodePort |
+| carpeta-ciudadana-service | Spring Boot 3.2 + Java 21 | 8080 | 30081 | LoadBalancer + NodePort |
+| ciudadano-registry-service | Spring Boot 3.2 + Java 17 | 8081 | - | ClusterIP |
+| document-authentication-service | Python 3.13 + FastAPI | 8083 | 30093 | ClusterIP + NodePort |
+| notifications-service | Go 1.23 + Echo Framework | 8080 | 30090 | ClusterIP + NodePort |
+
+---
+
+**Message Broker**
+
+| Componente | Tecnología | Puertos | Tipo |
+|------------|-----------|---------|------|
+| RabbitMQ Cluster | RabbitMQ 3.13-management (3 nodos) | AMQP: 5672<br/>Management: 15672<br/>Prometheus: 15692 | LoadBalancer |
+
+---
+
+**Capa de Datos**
+
+| Componente | Tecnología | Puerto | Tipo |
+|------------|-----------|--------|------|
+| auth-postgres | PostgreSQL 15-alpine | 5432 | ClusterIP |
+| dynamodb-local | amazon/dynamodb-local | 8000 | ClusterIP |
+| minio | minio/minio:latest | API: 9000<br/>Console: 9001 (NodePort: 30901) | ClusterIP + NodePort |
+
+---
+
+**Servicios Externos**
+
+| Servicio | URL | Protocolo |
+|----------|-----|-----------|
+| GovCarpeta API | <https://govcarpeta-apis-4905ff3c005b.herokuapp.com> | HTTPS |
+| SendGrid | SendGrid API | HTTPS |
+
+---
+
+### Protocolos de Comunicación
+
+---
+
+**HTTP/REST**
+
+- **citizen-web → auth-service**: Autenticación, registro, gestión de perfil
+- **citizen-web → carpeta-ciudadana-service**: Gestión de documentos, carpetas
+- **auth-service → ciudadano-registry-service**: Validación y registro de ciudadanos
+- **carpeta-ciudadana-service → minio**: Upload/Download de documentos
+- **carpeta-ciudadana-service → dynamodb-local**: Almacenamiento de metadatos
+- **ciudadano-registry-service → carpeta-ciudadana-service**: Creación de carpetas
+- **ciudadano-registry-service → dynamodb-local**: Registro de ciudadanos
+- **document-authentication-service → carpeta-ciudadana-service**: Obtención de URLs prefirmadas
+
+---
+
+**HTTPS (Servicios Externos)**
+
+- **ciudadano-registry-service → GovCarpeta**: Validación/registro/desregistro de ciudadanos
+- **document-authentication-service → GovCarpeta**: Autenticación de documentos
+- **notifications-service → SendGrid**: Envío de emails
+
+---
+
+**AMQP (RabbitMQ)**
+
+- **auth-service → RabbitMQ**: Publica eventos de registro de usuario
+  - `user.registration.email` (verificación)
+  - `user.registration.complete` (bienvenida)
+- **carpeta-ciudadana-service → RabbitMQ**: Publica eventos de documentos
+- **document-authentication-service → RabbitMQ**: Publica resultados de autenticación
+  - `document_authenticated_response`
+- **RabbitMQ → notifications-service**: Consume eventos para enviar notificaciones
+
+---
+
+**SQL**
+
+- **auth-service → auth-postgres**: Almacenamiento de usuarios y auditoría
+
+---
+
+### Colas y Exchanges de RabbitMQ
+
+---
+
+**Exchanges**
+
+| Exchange | Tipo | Uso |
+|----------|------|-----|
+| microservices.topic | topic | Eventos generales del sistema |
+| carpeta.events | topic | Eventos específicos de carpeta |
+
+---
+
+**Queues**
+
+| Queue | Tipo | Propósito |
+|-------|------|-----------|
+| document_verification_request | quorum | Solicitudes de verificación |
+| document_verified_response | quorum | Respuestas de verificación |
+| document_authenticated_response | quorum | Resultados de autenticación |
+| notifications.email.queue | quorum | Emails a enviar |
+
+---
+
+**Routing Keys**
+
+- `user.registration.email`: Email de verificación
+- `user.registration.complete`: Email de bienvenida
+- `document.verified`: Documento verificado
+- `document.authenticated`: Documento autenticado
+
+---
+
+### Almacenamiento
+
+---
+
+**PostgreSQL (auth-postgres)**
+
+- **users**: Usuarios registrados con contraseñas hasheadas
+- **audit_logs**: Auditoría de operaciones de seguridad
+
+---
+
+**DynamoDB Local**
+
+- **CarpetaCiudadano**: Metadatos de carpetas ciudadanas
+- **Documento**: Metadatos de documentos (título, tipo, contexto, hash, estado)
+- **HistorialAcceso**: Auditoría de accesos a documentos
+
+---
+
+**MinIO**
+
+- **Bucket**: `carpeta-ciudadana-docs`
+- **Contenido**: Archivos PDF, JPEG, PNG
+- **URLs prefirmadas**: Válidas por 15 minutos
+- **Tamaño máximo**: 50MB por archivo
+
+---
+
+### Notas de Despliegue
+
+1. **Cluster**: Minikube con driver Docker
+2. **Namespace**: `carpeta-ciudadana` (todos los servicios)
+3. **Image Pull Policy**: `Never` o `IfNotPresent` (imágenes locales)
+4. **Persistencia**:
+   - RabbitMQ: 10Gi x 3 nodos (PVC)
+   - PostgreSQL: EmptyDir (no persistente en esta configuración)
+   - MinIO: EmptyDir (no persistente en esta configuración)
+5. **Alta Disponibilidad**:
+   - RabbitMQ: 3 nodos con Quorum Queues
+   - Frontend: 3 réplicas
+   - Otros servicios: 1 réplica, pero podrían ser escalados según demanda
