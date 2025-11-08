@@ -32,9 +32,12 @@ Este proyecto es desarrollado con **fines exclusivamente educativos** como parte
 
 # Contenido de la entrega
 
-## Diagrama de casos de Uso ó Historias de Usuario 
-- Backlog
+## Historias de Usuario
+
+Backlog:
   - https://github.com/users/edwaraco/projects/2/views/2
+
+> Todo se manejó como PRs directamente, en sus decripciones está toda la información pertinente a la funcionalidad que aportaban
 
 ## Diagrama de Componentes (Logicos y Tecnicos) (Ver Definicion abajo)
 
