@@ -42,8 +42,15 @@ Backlog:
 Algunas definiciones de las funcionalidades se hicieron directamente en los ADR también, junto a sus respectivos diagramas y flujos.
 - https://github.com/edwaraco/carpetaCiudadana/tree/main/docs/ADR
 
-## Diagrama de Componentes (Logicos y Tecnicos) (Ver Definicion abajo)
+## Diagrama de Componentes (Logicos y Tecnicos)
 
+### Diagrama de Componenetes Lógico
+![Imagen de WhatsApp 2025-11-08 a las 12 42 57_8e794762](https://github.com/user-attachments/assets/b25b26ff-3b17-4f60-ad28-040767e397cb)
+
+### Diagrama de Componentes Técnico
+![Imagen de WhatsApp 2025-11-08 a las 12 31 55_bd244ee2](https://github.com/user-attachments/assets/cb3d4d60-f5b0-4550-a4f4-bd4b225d67e2)
+
+## Diagrama de Despliegue
 Diagrama de despligue con las tecnologias, protocolos, formatos de mensajeria a usar por la solución
 Tener en cuenta:
 - Tecnologias
